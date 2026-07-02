@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import PaymentButton from '@/app/components/PaymentButton';
 import { createClient } from '@/lib/supabase/client';
 
 const faqItems = [
