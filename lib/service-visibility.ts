@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyAdminTokenNode } from '@/lib/admin-auth';
 
 /** 숨김 가능 서비스 id (service_settings.id와 일치) */
-export type HideableService = 'saju' | 'music' | 'gyeol' | 'packages' | 'lotto';
+export type HideableService = 'saju' | 'music' | 'gyeol' | 'lotto';
 
 /**
  * 서비스 노출 여부. admin_token 세션이면 항상 true.

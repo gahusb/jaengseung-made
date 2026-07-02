@@ -110,30 +110,17 @@ export default async function SajuResultPage({ searchParams }: PageProps) {
         }
       }
 
-      // 로또 구독 확인 — subscriptions 테이블 (세션 클라이언트로 RLS select_own 통과)
-      const { data: lottoSub } = await supabase
-        .from('subscriptions')
-        .select('id')
+      // 로또 이용권 확인 — orders 테이블 (최근 31일 paid 주문)
+      const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: lottoOrder } = await supabase
+        .from('orders')
+        .select('id, created_at')
         .eq('user_id', user.id)
-        .eq('status', 'active')
+        .eq('status', 'paid')
         .in('product_id', ['lotto_gold', 'lotto_platinum', 'lotto_diamond', 'lotto_annual'])
+        .gte('created_at', thirtyOneDaysAgo)
         .maybeSingle();
-      hasLottoSubscription = !!lottoSub;
-
-      // subscriptions에서 못 찾으면 orders 테이블로 폴백 (구독 마이그레이션 전 데이터)
-      if (!hasLottoSubscription) {
-        const now = new Date().toISOString();
-        const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
-        const { data: lottoOrder } = await supabase
-          .from('orders')
-          .select('id, created_at')
-          .eq('user_id', user.id)
-          .eq('status', 'paid')
-          .in('product_id', ['lotto_gold', 'lotto_platinum', 'lotto_diamond', 'lotto_annual'])
-          .gte('created_at', thirtyOneDaysAgo)
-          .maybeSingle();
-        hasLottoSubscription = !!lottoOrder;
-      }
+      hasLottoSubscription = !!lottoOrder;
     }
   } catch {
     // 미로그인 시 무시
