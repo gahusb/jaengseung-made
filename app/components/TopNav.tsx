@@ -10,6 +10,8 @@ const LINKS = [
   { href: '/outsourcing', label: '외주 개발' },
   { href: '/products', label: '소프트웨어' },
   { href: '/showcase', label: '제작 사례' },
+  { href: '/work/saju', label: '사주' },
+  { href: '/tarot', label: '타로' },
 ];
 
 export default function TopNav() {
