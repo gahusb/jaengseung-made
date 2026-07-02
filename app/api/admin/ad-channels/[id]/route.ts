@@ -17,13 +17,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
-  const body = await request.json();
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 });
+  }
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
   if (typeof body.name === 'string' && body.name.trim()) patch.name = body.name.trim();
-  if ('url' in body) patch.url = body.url?.trim() || null;
-  if ('memo' in body) patch.memo = body.memo?.trim() || null;
+  if ('url' in body) patch.url = typeof body.url === 'string' && body.url.trim() ? body.url.trim() : null;
+  if ('memo' in body) patch.memo = typeof body.memo === 'string' && body.memo.trim() ? body.memo.trim() : null;
   if (body.status === 'active' || body.status === 'paused') patch.status = body.status;
 
   const supabase = createAdminClient();
