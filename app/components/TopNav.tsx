@@ -9,6 +9,7 @@ import type { User } from '@supabase/supabase-js';
 const LINKS = [
   { href: '/outsourcing', label: '외주 개발' },
   { href: '/products', label: '소프트웨어' },
+  { href: '/showcase', label: '제작 사례' },
 ];
 
 export default function TopNav() {
