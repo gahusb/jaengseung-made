@@ -83,7 +83,7 @@ export default async function SajuResultPage({ searchParams }: PageProps) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      hasPaid = !!user;
+      hasPaid = true;
 
       if (hasPaid) {
         // 1차: birth_hour 포함 정확한 키로 조회
@@ -537,7 +537,7 @@ export default async function SajuResultPage({ searchParams }: PageProps) {
               );
             })()}
 
-            {/* 오늘의 운세 (사주 결제 시 표시) */}
+            {/* 오늘의 운세 (로그인 시 표시) */}
             {hasPaid && (
               <SajuFortuneSection
                 yongShin={analysis.yongShin.yongShin}

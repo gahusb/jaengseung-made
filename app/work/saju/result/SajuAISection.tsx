@@ -412,7 +412,7 @@ export default function SajuAISection({
             재생성
           </button>
           <span className="text-xs bg-emerald-400/20 border border-emerald-400/30 text-emerald-300 font-bold px-2.5 py-1 rounded-full">
-            결제 완료
+            AI 해석 완료
           </span>
         </div>
       </div>
