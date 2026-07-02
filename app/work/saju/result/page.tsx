@@ -74,7 +74,8 @@ export default async function SajuResultPage({ searchParams }: PageProps) {
   const solarTermIndex = getCurrentSolarTerm(yearNum, monthNum, dayNum);
   const solarTermName = getSolarTermName(solarTermIndex);
 
-  // ── 결제 여부 + 저장된 AI 해석 + 로또 구독 확인 ─────────────────────
+  // ── 로그인 여부 + 저장된 AI 해석 + 로또 구독 확인 ─────────────────────
+  // Phase 2: AI 상세 해석은 결제 게이트 → 로그인 게이트로 전환(무료화, 일일 제한은 API에서 강제)
   let hasPaid = false;
   let savedInterpretation: string | null = null;
   let hasLottoSubscription = false;
@@ -82,12 +83,7 @@ export default async function SajuResultPage({ searchParams }: PageProps) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      // 사주 결제 확인 (anon client — 본인 orders는 RLS 허용 가정)
-      const { data: order } = await supabase
-        .from('orders').select('id')
-        .eq('user_id', user.id).eq('product_id', 'saju_detail').eq('status', 'paid')
-        .maybeSingle();
-      hasPaid = !!order;
+      hasPaid = !!user;
 
       if (hasPaid) {
         // 1차: birth_hour 포함 정확한 키로 조회
