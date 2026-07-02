@@ -18,10 +18,11 @@
 | `/outsourcing` | 외주 개발 — 4단계 의뢰 폼 · 프로세스 · 포트폴리오 · FAQ |
 | `/products` | 완성 소프트웨어 목록 — 계좌이체 구매 |
 | `/products/[id]` | 제품 상세 — 구매 신청·결제 안내 |
+| `/showcase` | 제작 사례 — 웹 데모 8종 + 실서비스 운영 사례 |
 | `/track/[token]` | 비회원 의뢰 진행 추적 |
 | `/quote/[token]` | 공개 견적 — 고객 수락/거절 |
 | `/login` | 로그인 (`?next=` 리다이렉트 지원) |
-| `/mypage` | 4탭: 프로필 / 내 의뢰(타임라인) / 내 제품(다운로드) / 주문 내역 |
+| `/mypage` | 4탭: 프로필 / 발주·진행(발주서·마일스톤·견적코드 연결) / 내 제품(다운로드) / 주문 내역 |
 | `/legal/*` | 이용약관 · 개인정보처리방침 · 환불정책 |
 
 ## 숨김 서비스 (admin_token 세션 전용)
@@ -80,12 +81,14 @@ app/
   login/page.tsx              — 로그인 (?next= 지원)
   mypage/page.tsx             — 마이페이지 4탭
   legal/                      — privacy / terms / refund
-  admin/                      — 관리자 전용 (dashboard·members·services·orders·products·contacts·quotes·packs·...)
+  showcase/page.tsx           — 제작 사례 허브 (웹 데모 8종 + 실서비스 운영 사례)
+  admin/                      — 관리자 전용 (dashboard·members·services·orders·products·contacts·quotes·marketing(광고 관리: 채널 CRUD + 에셋)·...)
   api/
     contact/route.ts          — POST: 의뢰 접수 (public_token 발급 + 고객 메일)
     orders/route.ts           — POST: 주문 생성(pending)
     quote/[token]/route.ts    — GET/POST: 견적 조회·수락/거절
     admin/quotes/[id]/send/route.ts  — 견적 발송 (메일 + 'quoted' 상태 동기화)
+    admin/ad-channels/        — 광고 채널 CRUD (ad_channels 테이블)
     saju/analyze/route.ts     — 사주 AI 분석 (Gemini)
   work/saju/                  — 숨김: 사주 서비스
   music/                      — 숨김: 음악 팩 (packs는 /products로 308)
