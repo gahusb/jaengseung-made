@@ -64,27 +64,21 @@ const MODELS = [
 
 export async function POST(request: Request) {
   try {
-    // ── 결제 사용자 인증 (Gemini API 무단 호출 방지) ──────────
+    // ── 로그인 인증 + 서버측 일일 사용량 제한 (Gemini API 무단 호출 방지) ──────────
     const { createClient } = await import('@/lib/supabase/server');
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    if (user) {
-      // 로그인된 경우: saju_detail 결제 여부 확인
-      const { data: paidOrder } = await supabase
-        .from('orders')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('product_id', 'saju_detail')
-        .eq('status', 'paid')
-        .maybeSingle();
-
-      if (!paidOrder) {
-        return NextResponse.json({ error: '사주 리포트를 구매한 사용자만 이용할 수 있습니다' }, { status: 403 });
-      }
-    } else {
+    if (!user) {
       // 비로그인 사용자는 AI 호출 불가
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 });
+    }
+
+    const { createAdminClient } = await import('@/lib/supabase/admin');
+    const { getTodayUsage, recordUsage, SAJU_DAILY_LIMIT } = await import('@/lib/ai-usage');
+    const admin = createAdminClient();
+    if ((await getTodayUsage(admin, user.id, 'saju')) >= SAJU_DAILY_LIMIT) {
+      return NextResponse.json({ error: `오늘 AI 사주 해석을 모두 사용했습니다. (${SAJU_DAILY_LIMIT}회/일)` }, { status: 429 });
     }
 
     // ── 입력 길이 검증 (DoS / 프롬프트 인젝션 기초 방어) ──────
@@ -181,6 +175,9 @@ export async function POST(request: Request) {
     if (!interpretation) {
       return NextResponse.json({ interpretation: MOCK_INTERPRETATION, analysis });
     }
+
+    // 실제 Gemini 해석 성공 시에만 일일 사용량 카운트 (MOCK 폴백 경로는 카운트하지 않음)
+    await recordUsage(admin, user.id, 'saju');
 
     return NextResponse.json({ interpretation, analysis });
 
