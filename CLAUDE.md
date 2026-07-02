@@ -33,7 +33,6 @@ admin/services 패널에서 ON/OFF 전환 가능.
 | `/work/saju*` | 사주 분석 |
 | `/music/*` | 음악 팩 (단, `/music/packs`는 `/products`로 308 리다이렉트) |
 | `/gyeol` | CONTOUR PMF 설문 |
-| `/packages` | 레거시 패키지 |
 
 ## 기술 스택
 - **Framework**: Next.js 16 (App Router, TypeScript)
@@ -88,7 +87,6 @@ app/
     quote/[token]/route.ts    — GET/POST: 견적 조회·수락/거절
     admin/quotes/[id]/send/route.ts  — 견적 발송 (메일 + 'quoted' 상태 동기화)
     saju/analyze/route.ts     — 사주 AI 분석 (Gemini)
-    payment/                  — PortOne 연동 (보존 전용, 미활성)
   work/saju/                  — 숨김: 사주 서비스
   music/                      — 숨김: 음악 팩 (packs는 /products로 308)
   gyeol/                      — 숨김: CONTOUR PMF 설문
@@ -149,7 +147,6 @@ lib/
   → POST /api/packs/sign-link  → DSM 서명 링크 (4시간 TTL)
 ```
 
-- PG(PortOne) 코드는 `products.pay_method` 플래그 기반으로 보존만, 현재 미활성
 - `lib/product-access.ts`: orders 기반 접근 + music tier 하위 호환
 
 ---
