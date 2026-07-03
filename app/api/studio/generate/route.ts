@@ -89,7 +89,11 @@ export async function POST(request: Request) {
         { status: res.ok ? 502 : res.status },
       );
     }
-    await recordUsage(admin, user.id, 'music');
+    try {
+      await recordUsage(admin, user.id, 'music');
+    } catch {
+      /* 집계 실패는 무시 — 생성은 이미 성공 */
+    }
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     return NextResponse.json(
