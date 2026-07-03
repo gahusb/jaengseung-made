@@ -12,6 +12,7 @@ const LINKS = [
   { href: '/showcase', label: '제작 사례' },
   { href: '/work/saju', label: '사주' },
   { href: '/tarot', label: '타로' },
+  { href: '/music', label: '음악' },
 ];
 
 export default function TopNav() {
