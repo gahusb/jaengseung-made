@@ -225,7 +225,7 @@ lib/
 ## 사주 시스템 (`/app/work/saju`, `/lib/saju-*.ts`)
 
 > **공개 서비스 — 로그인 시 AI 해석 무료(1회/일)**
-> 결과 화면 `--jsm` 라이트 재스킨 완료(2026-07-03) — 디자인 가드레일 준수
+> 전 화면(랜딩·입력·결과) `--jsm` 라이트 재스킨 완료(2026-07-03) — 디자인 가드레일 준수
 
 ### AI 연동 (`app/api/saju/analyze/route.ts`)
 - **AI**: Google Gemini (`@google/generative-ai`)
