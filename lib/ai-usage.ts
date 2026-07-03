@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const SAJU_DAILY_LIMIT = 1;
 export const TAROT_DAILY_LIMIT = 3;
-export type AiService = 'saju' | 'tarot';
+export const MUSIC_DAILY_LIMIT = 1;
+export type AiService = 'saju' | 'tarot' | 'music';
 
 /** KST(UTC+9) 자정을 UTC ISO로. 오늘 사용량 집계 하한. */
 export function kstDayStartISO(now: Date): string {

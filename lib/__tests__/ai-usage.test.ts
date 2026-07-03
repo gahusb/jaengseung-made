@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { kstDayStartISO, SAJU_DAILY_LIMIT, TAROT_DAILY_LIMIT } from '../ai-usage';
+import { kstDayStartISO, SAJU_DAILY_LIMIT, TAROT_DAILY_LIMIT, MUSIC_DAILY_LIMIT } from '../ai-usage';
 
 describe('kstDayStartISO', () => {
   it('KST 자정을 UTC로 환산한다 (KST 15:00 UTC = 당일 00:00 KST)', () => {
@@ -13,5 +13,8 @@ describe('kstDayStartISO', () => {
   it('제한 상수', () => {
     expect(SAJU_DAILY_LIMIT).toBe(1);
     expect(TAROT_DAILY_LIMIT).toBe(3);
+  });
+  it('음악 일일 제한 상수', () => {
+    expect(MUSIC_DAILY_LIMIT).toBe(1);
   });
 });
