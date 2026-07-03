@@ -2,27 +2,21 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Music — AI 음악 제품',
+  title: '음악 — 나의 이야기를 음악으로',
 };
 
 const CARDS = [
   {
-    href: '/music/packs',
-    label: '팩 상세',
-    desc: '입문 ₩39,000부터 — Suno 프롬프트북 + 뮤비 워크플로우 + SEO 템플릿',
-    key: 'packs',
+    href: '/music/studio',
+    label: 'AI 스튜디오',
+    desc: '스토리를 입력하면 가사·음악을 자동 생성 — 로그인 무료',
+    key: 'studio',
   },
   {
     href: '/music/samples',
     label: '샘플 갤러리',
-    desc: '실제 결과물 — 장르별 데모 + 가사 + 영상 미리보기',
+    desc: '실제 결과물 — 장르별 데모와 가사',
     key: 'samples',
-  },
-  {
-    href: '/music/studio',
-    label: 'AI 스튜디오',
-    desc: 'Suno API 연동 — 직접 트랙 생성 (베타)',
-    key: 'studio',
   },
 ];
 
@@ -38,16 +32,16 @@ export default function MusicHub() {
             className="kx-display text-4xl md:text-6xl font-bold mb-5 text-white"
             style={{ wordBreak: 'keep-all', letterSpacing: '-0.02em' }}
           >
-            AI 음악 제품
+            나의 이야기를 음악으로
           </h1>
           <p className="text-base md:text-lg text-white/70 max-w-2xl mx-auto leading-relaxed">
-            Suno 프롬프트 + 뮤직비디오 워크플로우 + 유튜브 SEO 템플릿. 한 팩에 담긴 4단계 워크플로우로 1시간 안에 결과물 완성.
+            당신의 이야기를 들려주면 AI가 가사와 음악으로 만들어 드립니다. 로그인하면 무료로 만들고 보관하세요.
           </p>
         </div>
       </section>
 
       <section className="py-20 px-6">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
           {CARDS.map((c) => (
             <Link
               key={c.key}
