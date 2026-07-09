@@ -41,7 +41,7 @@ export async function GET() {
   // 세션 클라이언트로 본인 것만(RLS music_select_own)
   const { data, error } = await supabase
     .from('music_tracks')
-    .select('id, title, story, lyrics, style, audio_url, task_id, created_at')
+    .select('id, title, story, lyrics, style, audio_url, task_id, created_at, video_status, video_url')
     .order('created_at', { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
