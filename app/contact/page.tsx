@@ -6,8 +6,7 @@ import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
 import { formatPackagePrice, getPackage } from '@/lib/website-packages';
 import { getSample } from '@/lib/showcase-samples';
 
-// 문의 허브 — 견적 폼(패키지·데모 프리필) · 카카오 1:1 · 이메일/전화.
-// Phase B에서 문의 게시판(비밀글) 채널이 추가된다.
+// 문의 허브 — 견적 폼(패키지·데모 프리필) · 문의 게시판(비밀글) · 카카오 1:1 · 이메일/전화.
 
 export const metadata: Metadata = {
   title: '문의하기',
@@ -36,6 +35,15 @@ export default async function ContactPage({ searchParams }: Props) {
 
   const channels = [
     {
+      k: 'board',
+      t: '문의 게시판',
+      d: '가벼운 질문을 비밀글로 남기고 싶을 때. 로그인 없이 이름과 비밀번호만 있으면 됩니다.',
+      meta: '답변 등록 시 메일 알림',
+      href: '/support/new',
+      external: false,
+      cta: '글쓰기',
+    },
+    {
       k: 'kakao',
       t: '카카오톡 1:1',
       d: '간단한 질문, 빠른 상담이 필요할 때',
@@ -55,12 +63,12 @@ export default async function ContactPage({ searchParams }: Props) {
     },
     {
       k: 'track',
-      t: '진행 조회',
-      d: '이미 문의하셨다면 메일로 받은 조회 링크에서 진행 상황과 견적을 확인하세요.',
-      meta: '접수 확인 메일 참고',
-      href: '/mypage',
+      t: '내 문의 확인',
+      d: '게시판에 남긴 글은 게시판에서, 견적 요청은 메일로 받은 조회 링크에서 확인하세요.',
+      meta: '견적 진행은 접수 메일 참고',
+      href: '/support',
       external: false,
-      cta: '마이페이지',
+      cta: '게시판 보기',
     },
   ];
 
@@ -75,7 +83,7 @@ export default async function ContactPage({ searchParams }: Props) {
             물어보세요<span style={{ color: 'var(--jsm-accent)' }}>.</span>
           </>
         }
-        desc="견적 폼으로 남기시면 영업일 2일 안에 범위·기간·금액을 정리해 회신드립니다. 짧은 질문은 카카오톡이 가장 빠릅니다."
+        desc="견적 폼으로 남기시면 영업일 2일 안에 범위·기간·금액을 정리해 회신드립니다. 가벼운 질문은 문의 게시판이나 카카오톡이 편합니다."
       />
 
       <section style={{ background: 'var(--jsm-surface-alt)' }}>

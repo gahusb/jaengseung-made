@@ -67,6 +67,16 @@ const NAV_ITEMS = [
     ),
   },
   {
+    href: '/admin/support',
+    label: '문의 게시판',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+          d="M8 10h8M8 14h5M21 12c0 4.418-4.03 8-9 8a9.77 9.77 0 01-4-.84L3 20l1.3-3.9A7.72 7.72 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+    ),
+  },
+  {
     href: '/admin/quotes',
     label: '견적서 관리',
     icon: (

@@ -663,7 +663,7 @@ function MyPageContent() {
             <Card>
               <CardTitle>빠른 메뉴</CardTitle>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <QuickLink href="/contact" title="문의하기" sub="견적·상담 문의" />
+                <QuickLink href="/support?mine=1" title="내 문의" sub="게시판에 남긴 글" />
                 <QuickLink href="/software" title="소프트웨어 보기" sub="완성 소프트웨어 목록" />
                 <QuickLink href="/websites" title="웹사이트 제작" sub="패키지·예시 보기" />
               </div>

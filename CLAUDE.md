@@ -23,6 +23,7 @@
 | `/custom` | 맞춤 개발 — 자동화·봇·API 의뢰 · 프로세스 · FAQ (구 `/outsourcing`, 308) |
 | `/contact` | 문의 허브 — 견적 폼(`?package=&demo=` 프리필) · 카카오 · 이메일 |
 | `/labs` | Labs 허브 — 사주·타로·음악 (상단 메뉴는 Labs 하나로 통합) |
+| `/support` | 문의 게시판 — 비회원(이름+비밀번호)·회원 비밀글, 관리자 답변 + 메일 알림 (`/support/new`, `/support/[id]`) |
 | `/work/saju` | 사주 분석 — 공개 AI 사주 (로그인 시 무료 해석 1회/일) |
 | `/tarot` | 타로 — 3카드 셔플·해석 (비로그인 카드 리딩, 로그인 AI 인사이트) |
 | `/music` | 공개 음악 — 스토리→음악 AI 스튜디오 (studio·samples, 로그인 시 생성·저장) |
@@ -85,6 +86,7 @@ app/
   demo/[slug]/                — 예시 사이트 8종 + DemoCta(하단 견적 CTA)
   contact/page.tsx            — 문의 허브 (견적 폼 프리필)
   labs/page.tsx               — Labs 허브 (사주·타로·음악)
+  support/                    — 문의 게시판 (목록·글쓰기·상세 + 비밀번호 확인/삭제)
   custom/page.tsx             — 맞춤 개발 (구 outsourcing)
   software/
     page.tsx                  — 완성 소프트웨어 목록 (구 products)
@@ -101,6 +103,8 @@ app/
     quote/[token]/route.ts    — GET/POST: 견적 조회·수락/거절
     admin/quotes/[id]/send/route.ts  — 견적 발송 (메일 + 'quoted' 상태 동기화)
     admin/ad-channels/        — 광고 채널 CRUD (ad_channels 테이블)
+    support/                  — 게시판 GET 목록(마스킹)·POST 작성 / [id] GET·DELETE / [id]/unlock 비회원 비밀번호 → 10분 열람 쿠키
+    admin/support/            — 게시판 관리 GET / [id] PATCH(답변→answered+메일)·DELETE
     saju/analyze/route.ts     — 사주 AI 분석 (Gemini)
     tarot/interpret/route.ts  — 타로 AI 인사이트 (로그인·일 3회 제한)
     tarot/readings/route.ts   — 타로 리딩 저장·조회 (tarot_readings)
@@ -114,7 +118,8 @@ app/
   gyeol/                      — 숨김: CONTOUR PMF 설문
 
 lib/
-  website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만)
+  website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만, 표시가 = VAT 포함)
+  support/                    — 문의 게시판: constants(클라이언트 안전) · core(scrypt 해시·HMAC 열람토큰·권한·마스킹·검증) · server(열람자 판정·조회) · emails
   showcase-samples.ts         — 예시 사이트 8종 단일 소스 (썸네일 public/demos/*.webp — scripts/capture-demos.mjs)
   service-visibility.ts       — 숨김 서비스 접근 가드
   product-access.ts           — orders→제품 접근 확장 (music tier 하위 호환)
@@ -209,6 +214,8 @@ lib/
 - 서비스 페이지 공통 구조: Hero → Features → Pricing → FAQ → CTA
 - 문의 CTA는 `/contact`(패키지 문의는 `/contact?package=<slug>`), 구매는 `/software/[id]` 구매 버튼으로 연결
 - 관리자 매출 집계 단일 소스 = `orders.status='paid'` (`payments`는 레거시 PG, 더 이상 기록되지 않음)
+- 가격 표기: 일반과세자 · **표시가 = VAT 포함 최종 금액** (`PRICE_TAX_NOTE`, 2026-09-28). 가격 노출 시 "VAT 포함" 병기
+- 문의 게시판 권한 판정은 서버(`lib/support/core.ts`)에서만. `support_posts`는 RLS on + 정책 없음 → service role 전용
 - 가드레일 준수: gradient·blur·보라·이모지 금지, `--jsm-*` 토큰만 사용
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시

@@ -12,7 +12,7 @@ const LINKS = [
   { href: '/software', label: '소프트웨어' },
   { href: '/custom', label: '맞춤 개발' },
   { href: '/labs', label: 'Labs', also: ['/work/saju', '/tarot', '/music'] },
-  { href: '/contact', label: '문의하기' },
+  { href: '/contact', label: '문의하기', also: ['/support'] },
 ];
 
 export default function TopNav() {

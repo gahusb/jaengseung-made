@@ -36,6 +36,10 @@ export default function PrivacyPage() {
                 <td className="border border-slate-200 px-3 py-2">이름, 이메일, 연락처, 문의 내용</td>
               </tr>
               <tr>
+                <td className="border border-slate-200 px-3 py-2">문의 게시판</td>
+                <td className="border border-slate-200 px-3 py-2">이름(비회원), 이메일(선택), 비밀번호(복호화 불가능한 형태로 암호화 저장), 문의 내용, 접속 IP(스팸 방지 목적, 일방향 암호화 저장)</td>
+              </tr>
+              <tr>
                 <td className="border border-slate-200 px-3 py-2">유료 결제</td>
                 <td className="border border-slate-200 px-3 py-2">결제 수단 정보(PG사를 통해 처리, 회사 직접 저장하지 않음)</td>
               </tr>
@@ -66,6 +70,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>회원 정보: 회원 탈퇴 시까지 (탈퇴 후 즉시 파기)</li>
             <li>문의 내역: 문의 처리 완료 후 3년 (전자상거래법)</li>
+            <li>문의 게시판 글: 작성자·관리자가 삭제하거나 회원이 탈퇴할 때까지 (즉시 파기)</li>
             <li>결제 기록: 5년 (전자상거래법)</li>
             <li>접속 로그: 3개월 (통신비밀보호법)</li>
           </ul>

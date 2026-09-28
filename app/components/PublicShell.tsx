@@ -19,6 +19,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: '고객지원',
     links: [
       { href: '/contact', label: '문의하기' },
+      { href: '/support', label: '문의 게시판' },
       { href: KAKAO_OPENCHAT_URL, label: '카카오톡 1:1', external: true },
       { href: 'mailto:bgg8988@gmail.com', label: '이메일', external: true },
       { href: '/custom#process', label: '진행 프로세스' },
