@@ -43,6 +43,7 @@ const LABS = [
 
 const FAQ = [
   { q: '가장 저렴하게 시작하려면요?', a: '익스프레스(99,000원)는 예시 디자인을 골라 로고·문구·사진만 바꿔 3영업일 안에 오픈합니다.' },
+  { q: '표시된 가격에 부가세가 포함되나요?', a: '네. 사이트에 표시된 모든 가격은 VAT 포함 최종 금액입니다. 결제 단계에서 금액이 늘어나지 않습니다.' },
   { q: '도메인과 호스팅 비용은 따로인가요?', a: '도메인 구매비(연 1~2만 원 수준)는 별도이고, 호스팅은 트래픽이 많지 않다면 무료 플랜으로 세팅해 드립니다. 견적 단계에서 유지비까지 안내합니다.' },
   { q: '수정은 몇 번까지 되나요?', a: '익스프레스는 1회, 나머지 패키지는 합의한 범위 안에서 2회까지 무상입니다. 범위 밖 변경은 미리 금액을 안내하고 진행합니다.' },
   { q: '제가 직접 글이나 사진을 바꿀 수 있나요?', a: '브랜드·기업 사이트부터 공지·사례를 직접 올리는 관리자 화면을 함께 드립니다. 익스프레스는 요청 시 대신 반영해 드립니다.' },
@@ -94,7 +95,7 @@ export default async function Home() {
               </Link>
             </div>
             <p className="mt-5 text-sm" style={{ color: 'var(--jsm-ink-faint)', ...KOR_BODY }}>
-              <span className="font-semibold" style={{ color: 'var(--jsm-ink)' }}>익스프레스 99,000원</span>부터 · 3영업일 오픈
+              <span className="font-semibold" style={{ color: 'var(--jsm-ink)' }}>익스프레스 99,000원</span>부터 · VAT 포함 · 3영업일 오픈
             </p>
           </div>
 
@@ -192,6 +193,7 @@ export default async function Home() {
                     <div className="mt-6 flex items-center justify-between border-t pt-5" style={{ borderColor: 'var(--jsm-line)' }}>
                       <span className="text-lg font-bold" style={{ color: 'var(--jsm-ink)', ...KOR_TIGHT }}>
                         &#8361;{p.price.toLocaleString('ko-KR')}
+                        <span className="ml-1.5 text-xs font-normal" style={{ color: 'var(--jsm-ink-faint)' }}>VAT 포함</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold group-hover:text-[var(--jsm-accent-hover)]" style={{ color: 'var(--jsm-accent)', ...KOR_BODY }}>
                         자세히

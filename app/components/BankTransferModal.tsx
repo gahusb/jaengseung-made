@@ -39,7 +39,7 @@ export default function BankTransferModal({ product, isOpen, onClose, musicTrack
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  const priceLabel = `₩${product.price.toLocaleString('ko-KR')}`;
+  const priceLabel = `₩${product.price.toLocaleString('ko-KR')} (VAT 포함)`;
   const loginHref = `/login?next=${encodeURIComponent(`/software/${product.id}`)}`;
 
   // 열릴 때마다 상태 초기화 + 세션 확인

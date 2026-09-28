@@ -101,6 +101,7 @@ export default async function ProductDetailPage({ params }: Props) {
             style={{ color: 'var(--jsm-ink)', ...KOR_TIGHT }}
           >
             ₩{product.price.toLocaleString('ko-KR')}
+            <span className="ml-2 text-sm font-normal" style={{ color: 'var(--jsm-ink-faint)' }}>VAT 포함</span>
           </p>
         </header>
 

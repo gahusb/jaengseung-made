@@ -10,7 +10,8 @@ function resend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-const won = (n: number) => `₩${n.toLocaleString('ko-KR')}`;
+// 표시가 = VAT 포함 최종 금액 (일반과세자, 2026-09-28)
+const won = (n: number) => `₩${n.toLocaleString('ko-KR')} (VAT 포함)`;
 
 /** 주문 접수: 고객 안내 + 관리자 알림 (실패해도 주문은 유효 — 호출부에서 try/catch) */
 export async function sendOrderReceivedEmails(opts: {

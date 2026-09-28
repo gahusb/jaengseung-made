@@ -4,7 +4,7 @@ import ScrollReveal from '@/app/components/deepfield/ScrollReveal';
 import DemoGallery from '@/app/components/showroom/DemoGallery';
 import PackageCards from '@/app/components/showroom/PackageCards';
 import { ArrowRight, BTN_PRIMARY, BTN_SECONDARY, CheckMark, KOR_BODY, KOR_TIGHT, MinusMark, PageHero, SectionHeading } from '@/app/components/ui-kit';
-import { WEBSITE_PACKAGES, formatPackagePrice, type PackageSlug } from '@/lib/website-packages';
+import { PRICE_TAX_NOTE, WEBSITE_PACKAGES, formatPackagePrice, type PackageSlug } from '@/lib/website-packages';
 
 // 웹사이트 제작 — 메인 상품 페이지. 패키지 카드 → 비교표 → 업종별 예시 갤러리 → 맞춤 개발 안내.
 
@@ -79,7 +79,7 @@ export default function WebsitesPage() {
       <section style={{ background: 'var(--jsm-surface-alt)' }}>
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-24">
           <ScrollReveal>
-            <SectionHeading eyebrow="packages" title="다섯 가지 패키지" desc="도메인 구매비는 별도입니다. 범위가 커지면 상담 후 확정 견적을 드립니다." />
+            <SectionHeading eyebrow="packages" title="다섯 가지 패키지" desc={`표시 가격은 모두 ${PRICE_TAX_NOTE} 최종 금액입니다. 도메인 구매비는 별도이고, 범위가 커지면 상담 후 확정 견적을 드립니다.`} />
           </ScrollReveal>
           <div className="mt-12">
             <PackageCards />
@@ -91,7 +91,7 @@ export default function WebsitesPage() {
       <section id="compare" className="scroll-mt-20" style={{ background: 'var(--jsm-surface)' }}>
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-24">
           <ScrollReveal>
-            <SectionHeading eyebrow="compare" title="한눈에 비교" />
+            <SectionHeading eyebrow="compare" title="한눈에 비교" desc={`가격은 ${PRICE_TAX_NOTE}입니다.`} />
           </ScrollReveal>
           <div className="mt-10 overflow-x-auto rounded-2xl border" style={{ borderColor: 'var(--jsm-line)' }}>
             <table className="w-full min-w-[720px] border-collapse text-sm" style={KOR_BODY}>

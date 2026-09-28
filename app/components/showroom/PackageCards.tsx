@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, CheckMark, KOR_BODY, KOR_TIGHT } from '@/app/components/ui-kit';
-import { WEBSITE_PACKAGES, formatPackagePrice } from '@/lib/website-packages';
+import { PRICE_TAX_NOTE, WEBSITE_PACKAGES, formatPackagePrice } from '@/lib/website-packages';
 
 // 웹사이트 제작 패키지 5종 카드 스트립 (홈 · /websites 공용, 서버 컴포넌트).
 // compact: 홈용(포함 항목 2개), 기본: /websites용(포함 항목 전체)
@@ -41,7 +41,7 @@ export default function PackageCards({ compact = false }: { compact?: boolean })
               {formatPackagePrice(p)}
             </p>
             <p className="mt-1 font-mono text-xs" style={{ color: featured ? 'rgba(255,255,255,0.55)' : 'var(--jsm-ink-faint)' }}>
-              {p.duration} · {p.pages}
+              {PRICE_TAX_NOTE} · {p.duration} · {p.pages}
             </p>
             <ul className="mt-5 flex-1 space-y-2 border-t pt-5" style={{ borderColor: featured ? 'rgba(255,255,255,0.12)' : 'var(--jsm-line)' }}>
               {items.map((it) => (

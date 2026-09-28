@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import ScrollReveal from '@/app/components/deepfield/ScrollReveal';
 import DemoGallery from '@/app/components/showroom/DemoGallery';
 import { ArrowRight, BTN_PRIMARY, BTN_SECONDARY, CheckMark, Eyebrow, KOR_BODY, KOR_TIGHT, MinusMark, SectionHeading } from '@/app/components/ui-kit';
-import { WEBSITE_PACKAGES, formatPackagePrice, getPackage } from '@/lib/website-packages';
+import { PRICE_TAX_NOTE, WEBSITE_PACKAGES, formatPackagePrice, getPackage } from '@/lib/website-packages';
 
 // 웹사이트 패키지 상세 — 무엇을 받는지 · 대표 예시 · 진행 일정 · FAQ · 견적 CTA.
 
@@ -91,7 +91,7 @@ export default async function PackageDetailPage({ params }: Props) {
                 {formatPackagePrice(pkg)}
               </p>
               <p className="mt-1 text-sm text-white/55" style={KOR_BODY}>
-                {pkg.priceFrom ? '범위에 따라 확정 견적' : '고정가'}
+                {PRICE_TAX_NOTE} · {pkg.priceFrom ? '범위에 따라 확정 견적' : '고정가'}
               </p>
               <dl className="mt-8 space-y-3 border-t pt-6 text-sm" style={{ borderColor: 'rgba(255,255,255,0.12)', ...KOR_BODY }}>
                 {[

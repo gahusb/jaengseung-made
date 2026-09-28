@@ -118,6 +118,7 @@ export default async function ProductsPage() {
                     <div className="mt-6 flex items-center justify-between border-t pt-5" style={{ borderColor: 'var(--jsm-line)' }}>
                       <span className="text-lg font-bold" style={{ color: 'var(--jsm-ink)', ...KOR_TIGHT }}>
                         &#8361;{p.price.toLocaleString('ko-KR')}
+                        <span className="ml-1.5 text-xs font-normal" style={{ color: 'var(--jsm-ink-faint)' }}>VAT 포함</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold transition-colors duration-150 group-hover:text-[var(--jsm-accent-hover)]" style={{ color: 'var(--jsm-accent)', ...KOR_BODY }}>
                         자세히 보기
