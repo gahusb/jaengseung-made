@@ -6,12 +6,16 @@ import DashboardShell from "./components/DashboardShell";
 
 export const metadata: Metadata = {
   title: {
-    default: "외주 개발 · 완성 소프트웨어 | 쟁승메이드",
+    default: "웹사이트 제작 · 완성 소프트웨어 | 쟁승메이드",
     template: "%s | 쟁승메이드",
   },
   description:
-    "24시간 돌아가는 실서비스를 직접 설계·운영하는 개발 스튜디오. 맞춤 외주 개발과 검증된 완성 소프트웨어.",
+    "실제로 동작하는 예시를 보고 고르는 웹사이트 제작. 익스프레스 99,000원부터 랜딩·기업·쇼핑몰·대시보드까지 공개 가격으로, 바로 쓰는 완성 소프트웨어도 제공합니다.",
   keywords: [
+    "홈페이지 제작",
+    "웹사이트 제작 비용",
+    "랜딩페이지 제작",
+    "쇼핑몰 제작",
     "외주 개발",
     "소프트웨어 개발",
     "웹사이트 제작",
@@ -26,23 +30,23 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: "https://jaengseung-made.com",
     siteName: "쟁승메이드",
-    title: "외주 개발 · 완성 소프트웨어 | 쟁승메이드",
+    title: "웹사이트 제작 · 완성 소프트웨어 | 쟁승메이드",
     description:
-      "24시간 돌아가는 실서비스를 직접 설계·운영하는 개발 스튜디오. 맞춤 외주 개발과 검증된 완성 소프트웨어.",
+      "실제로 동작하는 예시를 보고 고르는 웹사이트 제작. 익스프레스 99,000원부터 랜딩·기업·쇼핑몰·대시보드까지 공개 가격으로, 바로 쓰는 완성 소프트웨어도 제공합니다.",
     images: [
       {
         url: "https://jaengseung-made.com/og-image.png",
         width: 1200,
         height: 630,
-        alt: "쟁승메이드 — 외주 개발 · 완성 소프트웨어",
+        alt: "쟁승메이드 — 웹사이트 제작 · 완성 소프트웨어",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "외주 개발 · 완성 소프트웨어 | 쟁승메이드",
+    title: "웹사이트 제작 · 완성 소프트웨어 | 쟁승메이드",
     description:
-      "24시간 돌아가는 실서비스를 직접 설계·운영하는 개발 스튜디오. 맞춤 외주 개발과 검증된 완성 소프트웨어.",
+      "실제로 동작하는 예시를 보고 고르는 웹사이트 제작. 익스프레스 99,000원부터 랜딩·기업·쇼핑몰·대시보드까지 공개 가격으로, 바로 쓰는 완성 소프트웨어도 제공합니다.",
   },
   robots: {
     index: true,
@@ -70,7 +74,7 @@ const jsonLd = {
       '@id': 'https://jaengseung-made.com/#business',
       name: '쟁승메이드',
       url: 'https://jaengseung-made.com',
-      description: '24시간 돌아가는 실서비스를 직접 설계·운영하는 외주 개발 · 완성 소프트웨어 스토어.',
+      description: '보고 고르는 웹사이트 제작 · 맞춤 개발 · 완성 소프트웨어 스토어.',
       email: 'bgg8988@gmail.com',
       telephone: '010-3907-1392',
       priceRange: '₩',
@@ -81,28 +85,30 @@ const jsonLd = {
         itemListElement: [
           {
             '@type': 'Offer',
-            url: 'https://jaengseung-made.com/outsourcing',
+            url: 'https://jaengseung-made.com/websites',
             availability: 'https://schema.org/InStock',
+            price: '99000',
+            priceCurrency: 'KRW',
             itemOffered: {
               '@type': 'Service',
-              name: '외주 개발',
-              url: 'https://jaengseung-made.com/outsourcing',
-              description: '1:1 맞춤 소프트웨어 개발 외주. 자동화·API·웹/모바일 등 사이트 한정가로 제공.',
-              serviceType: 'Custom Software Development',
+              name: '웹사이트 제작',
+              url: 'https://jaengseung-made.com/websites',
+              description: '랜딩·브랜드/기업·쇼핑몰/예약·대시보드 웹사이트 제작 패키지. 익스프레스 99,000원부터.',
+              serviceType: 'Web Development',
               provider: { '@id': 'https://jaengseung-made.com/#business' },
               areaServed: '대한민국',
             },
           },
           {
             '@type': 'Offer',
-            url: 'https://jaengseung-made.com/outsourcing',
+            url: 'https://jaengseung-made.com/custom',
             availability: 'https://schema.org/InStock',
             itemOffered: {
               '@type': 'Service',
-              name: '웹사이트 제작',
-              url: 'https://jaengseung-made.com/outsourcing',
-              description: 'Next.js 기반 기업·브랜드 웹사이트 맞춤 제작. 반응형 + SEO + 배포 포함.',
-              serviceType: 'Web Development',
+              name: '맞춤 개발',
+              url: 'https://jaengseung-made.com/custom',
+              description: '업무 자동화·봇·API·웹 서비스 맞춤 개발.',
+              serviceType: 'Custom Software Development',
               provider: { '@id': 'https://jaengseung-made.com/#business' },
               areaServed: '대한민국',
             },

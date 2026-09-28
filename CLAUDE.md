@@ -14,11 +14,15 @@
 ## 핵심 IA (공개 라우트)
 | 경로 | 설명 |
 |------|------|
-| `/` | 메인 — 외주 개발 + 완성 소프트웨어 2축 소개 |
-| `/outsourcing` | 외주 개발 — 4단계 의뢰 폼 · 프로세스 · 포트폴리오 · FAQ |
-| `/products` | 완성 소프트웨어 목록 — 계좌이체 구매 |
-| `/products/[id]` | 제품 상세 — 구매 신청·결제 안내 |
-| `/showcase` | 제작 사례 — 웹 데모 8종 + 실서비스 운영 사례 |
+| `/` | 메인 — "보고 고르는 웹사이트 제작" 쇼룸 (히어로 브라우저 프레임 · 패키지 5종 · 예시 · 실증/Labs · FAQ) |
+| `/websites` | **메인 상품** — 웹사이트 제작 패키지 5종 · 비교표 · 업종별 예시 갤러리 |
+| `/websites/[slug]` | 패키지 상세 (express·landing·brand·commerce·webapp) — 포함/미포함 · 예시 · 일정 · FAQ |
+| `/demo/[slug]` | 예시 사이트 8종 (셸 없음·noindex·하단 "이 디자인으로 견적" CTA) |
+| `/software` | 완성 소프트웨어 목록 — 계좌이체 구매 (구 `/products`, 308) |
+| `/software/[id]` | 제품 상세 — 구매 신청·결제 안내 (구 `/products/[id]`, 308) |
+| `/custom` | 맞춤 개발 — 자동화·봇·API 의뢰 · 프로세스 · FAQ (구 `/outsourcing`, 308) |
+| `/contact` | 문의 허브 — 견적 폼(`?package=&demo=` 프리필) · 카카오 · 이메일 |
+| `/labs` | Labs 허브 — 사주·타로·음악 (상단 메뉴는 Labs 하나로 통합) |
 | `/work/saju` | 사주 분석 — 공개 AI 사주 (로그인 시 무료 해석 1회/일) |
 | `/tarot` | 타로 — 3카드 셔플·해석 (비로그인 카드 리딩, 로그인 AI 인사이트) |
 | `/music` | 공개 음악 — 스토리→음악 AI 스튜디오 (studio·samples, 로그인 시 생성·저장) |
@@ -56,6 +60,8 @@ admin/services 패널에서 ON/OFF 전환 가능.
 | `--jsm-line` | `#e2e8f0` | 구분선·테두리 |
 | `--jsm-navy` | `#0b1f3a` | 헤더·강조 배경 |
 | `--jsm-accent` | `#1d4ed8` | 단일 포인트 컬러 (버튼·링크) |
+| `--jsm-success` / `-soft` | `#15803d` / `#dcfce7` | 상태 뱃지 전용 — 입금 완료·답변 완료 (2026-09-28 승인) |
+| `--jsm-warn` / `-soft` | `#b45309` / `#fef3c7` | 상태 뱃지 전용 — 입금 대기·미답변 |
 
 ### 레이아웃
 - 상단 네비(`TopNav`) + 푸터 포함 `PublicShell` 기업형 레이아웃
@@ -70,19 +76,24 @@ admin/services 패널에서 ON/OFF 전환 가능.
 ```
 app/
   layout.tsx                  — 루트 레이아웃 (메타데이터·폰트·GA·PublicShell)
-  page.tsx                    — 메인 (2축 랜딩)
+  page.tsx                    — 메인 (웹사이트 제작 쇼룸)
   globals.css                 — 전역 스타일 + --jsm-* CSS 변수
-  components/                 — 공용 UI (TopNav, PublicShell, ContactForm 등)
-  outsourcing/page.tsx        — 외주 의뢰 페이지
-  products/
-    page.tsx                  — 완성 소프트웨어 목록
+  components/                 — 공용 UI (TopNav, PublicShell, OutsourcingRequestForm 등)
+    ui-kit/                   — Eyebrow·ArrowRight·SectionHeading·PageHero·BrowserFrame·KOR_* 공용 프리미티브
+    showroom/                 — HeroDemoRotator·DemoGallery·PackageCards
+  websites/                   — 웹사이트 제작 패키지 (메인 상품) + [slug] 상세
+  demo/[slug]/                — 예시 사이트 8종 + DemoCta(하단 견적 CTA)
+  contact/page.tsx            — 문의 허브 (견적 폼 프리필)
+  labs/page.tsx               — Labs 허브 (사주·타로·음악)
+  custom/page.tsx             — 맞춤 개발 (구 outsourcing)
+  software/
+    page.tsx                  — 완성 소프트웨어 목록 (구 products)
     [id]/page.tsx             — 제품 상세 + 구매 신청
   track/[token]/page.tsx      — 비회원 의뢰 추적
   quote/[token]/page.tsx      — 공개 견적 수락/거절
   login/page.tsx              — 로그인 (?next= 지원)
   mypage/page.tsx             — 마이페이지 4탭
   legal/                      — privacy / terms / refund
-  showcase/page.tsx           — 제작 사례 허브 (웹 데모 8종 + 실서비스 운영 사례)
   admin/                      — 관리자 전용 (dashboard·members·services·orders·products·contacts·quotes·marketing(광고 관리: 채널 CRUD + 에셋)·...)
   api/
     contact/route.ts          — POST: 의뢰 접수 (public_token 발급 + 고객 메일)
@@ -99,10 +110,12 @@ app/
     studio/video-product/route.ts — GET: 음악 영상화(music_video) 제품 조회 (로그인, 모달 가격 표시용)
   work/saju/                  — 공개: 사주 서비스 (로그인 시 AI 해석 무료 1회/일)
   tarot/                      — 공개: 타로 3카드 (셔플·reference·AI 해석)
-  music/                      — 공개: 스토리→음악 AI 스튜디오 (studio·samples, packs는 /products로 308)
+  music/                      — 공개: 스토리→음악 AI 스튜디오 (studio·samples, packs는 /software로 308)
   gyeol/                      — 숨김: CONTOUR PMF 설문
 
 lib/
+  website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만)
+  showcase-samples.ts         — 예시 사이트 8종 단일 소스 (썸네일 public/demos/*.webp — scripts/capture-demos.mjs)
   service-visibility.ts       — 숨김 서비스 접근 가드
   product-access.ts           — orders→제품 접근 확장 (music tier 하위 호환)
   request-status.ts           — 의뢰 상태 머신 단일 소스
@@ -154,7 +167,7 @@ lib/
 ## 결제 플로우 (계좌이체 단일 소스)
 
 ```
-고객 구매 신청 (/products/[id])
+고객 구매 신청 (/software/[id])
   → POST /api/orders  → orders 레코드 생성 (status: pending)
   → 입금 안내 메일 발송 (케이뱅크 100-116-337157 박재오)
 
@@ -194,7 +207,8 @@ lib/
 
 ## 개발 규칙
 - 서비스 페이지 공통 구조: Hero → Features → Pricing → FAQ → CTA
-- 구매/신청 CTA는 `/outsourcing#contact` 또는 `/products/[id]` 구매 버튼으로 연결
+- 문의 CTA는 `/contact`(패키지 문의는 `/contact?package=<slug>`), 구매는 `/software/[id]` 구매 버튼으로 연결
+- 관리자 매출 집계 단일 소스 = `orders.status='paid'` (`payments`는 레거시 PG, 더 이상 기록되지 않음)
 - 가드레일 준수: gradient·blur·보라·이모지 금지, `--jsm-*` 토큰만 사용
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시
@@ -307,4 +321,4 @@ const stemIndex = (startStem + (branchIndex - 2 + 12) % 12) % 10;
 - **DB 마이그레이션**: 클라우드 Supabase + NAS self-host **양쪽** 적용 필수
 - **`2026-06-12-products-extend.sql`의 pack_files 백필 UPDATE는 재실행 금지** (중복 데이터 발생)
 - **NAS self-host 전환 진행 중**: 컷오버 전까지 Vercel 운영 유지
-- **music/packs 고아 경로**: `/music/packs` → `/products` 308 리다이렉트 (next.config.ts 처리)
+- **music/packs 고아 경로**: `/music/packs` → `/software` 308 리다이렉트 (next.config.ts 처리)

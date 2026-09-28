@@ -9,7 +9,8 @@ import { trackEvent } from '@/lib/gtag';
 // ① 프로젝트 유형 → ② 예산·일정 → ③ 상세 내용 → ④ 연락처
 // 각 단계 검증을 통과해야 다음으로 진행한다. 마지막에 POST /api/contact.
 // 마운트 시 로그인 사용자면 이메일을 자동 채운다(수정 가능).
-// 기존 ContactForm.tsx는 보존하고, 이 폼이 /outsourcing #contact에서 대체한다.
+// /contact 허브와 /custom 에서 사용. context(패키지·데모)가 있으면 유형·메시지를 프리필하고
+// 메일 제목(service)에 패키지명을 남긴다.
 // 디자인: --jsm-* 토큰만 사용. gradient/blur/보라/이모지 금지.
 
 const KOR_TIGHT = { letterSpacing: '-0.02em' } as const;
@@ -54,12 +55,17 @@ interface SuccessInfo {
   trackUrl: string | null;
 }
 
-export default function OutsourcingRequestForm() {
+interface Props {
+  /** 프리필 컨텍스트 — 예: { label: '브랜드·기업 사이트 (110만 원~)', projectType: '웹사이트', message: '...' } */
+  context?: { label: string; projectType?: (typeof PROJECT_TYPES)[number]; message?: string };
+}
+
+export default function OutsourcingRequestForm({ context }: Props = {}) {
   const [step, setStep] = useState(1);
-  const [projectType, setProjectType] = useState('');
+  const [projectType, setProjectType] = useState<string>(context?.projectType ?? '');
   const [budget, setBudget] = useState('');
   const [timeline, setTimeline] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(context?.message ?? '');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -149,7 +155,7 @@ export default function OutsourcingRequestForm() {
             name: trimmedName,
             phone: phone.trim(),
             email: trimmedEmail,
-            service: `외주 개발 문의 — ${projectType}`,
+            service: context ? `웹사이트 패키지 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
             message: trimmedMessage,
             projectType,
             budget,
@@ -166,7 +172,7 @@ export default function OutsourcingRequestForm() {
         }
         trackEvent('generate_lead', {
           event_category: 'contact',
-          event_label: `외주 개발 문의 — ${projectType}`,
+          event_label: context ? `패키지 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
         });
         setSuccess({ trackUrl: typeof data?.trackUrl === 'string' ? data.trackUrl : null });
       } catch {
@@ -177,6 +183,7 @@ export default function OutsourcingRequestForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       submitting,
+      context,
       trimmedName,
       trimmedEmail,
       trimmedMessage,
@@ -272,6 +279,15 @@ export default function OutsourcingRequestForm() {
           );
         })}
       </ol>
+
+      {context && (
+        <p
+          className="mb-6 rounded-lg px-4 py-3 text-sm break-keep"
+          style={{ background: 'var(--jsm-accent-soft)', color: 'var(--jsm-accent)', ...KOR_BODY }}
+        >
+          선택한 패키지: <strong>{context.label}</strong>
+        </p>
+      )}
 
       <form onSubmit={handleSubmit}>
         {/* ── 단계 ① 프로젝트 유형 ── */}

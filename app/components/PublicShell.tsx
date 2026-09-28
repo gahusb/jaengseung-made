@@ -1,6 +1,38 @@
 import TopNav from './TopNav';
 import Link from 'next/link';
 import KakaoFloatButton from './KakaoFloatButton';
+import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
+
+type FooterLink = { href: string; label: string; external?: boolean };
+
+const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: '서비스',
+    links: [
+      { href: '/websites', label: '웹사이트 제작' },
+      { href: '/software', label: '소프트웨어' },
+      { href: '/custom', label: '맞춤 개발' },
+      { href: '/labs', label: 'Labs' },
+    ],
+  },
+  {
+    title: '고객지원',
+    links: [
+      { href: '/contact', label: '문의하기' },
+      { href: KAKAO_OPENCHAT_URL, label: '카카오톡 1:1', external: true },
+      { href: 'mailto:bgg8988@gmail.com', label: '이메일', external: true },
+      { href: '/custom#process', label: '진행 프로세스' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { href: '/legal/terms', label: '이용약관' },
+      { href: '/legal/privacy', label: '개인정보처리방침' },
+      { href: '/legal/refund', label: '환불 정책' },
+    ],
+  },
+];
 
 export default function PublicShell({ children }: { children: React.ReactNode }) {
   return (
@@ -48,99 +80,41 @@ export default function PublicShell({ children }: { children: React.ReactNode })
 
               {/* 우 — Link groups */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-10">
-                <div>
-                  <p
-                    className="text-[11px] tracking-widest uppercase text-white/40 mb-4 font-medium"
-                    style={{ fontFamily: 'monospace' }}
-                  >
-                    서비스
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li>
-                      <Link
-                        href="/outsourcing"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        외주 개발
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/products"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        소프트웨어
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <p
-                    className="text-[11px] tracking-widest uppercase text-white/40 mb-4 font-medium"
-                    style={{ fontFamily: 'monospace' }}
-                  >
-                    회사
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li>
-                      <a
-                        href="mailto:bgg8988@gmail.com"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        문의하기
-                      </a>
-                    </li>
-                    <li>
-                      <Link
-                        href="/outsourcing#process"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        진행 프로세스
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <p
-                    className="text-[11px] tracking-widest uppercase text-white/40 mb-4 font-medium"
-                    style={{ fontFamily: 'monospace' }}
-                  >
-                    Legal
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li>
-                      <Link
-                        href="/legal/terms"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        이용약관
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/legal/privacy"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        개인정보처리방침
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        href="/legal/refund"
-                        className="hover:text-white transition-colors duration-150"
-                        style={{ letterSpacing: '-0.01em' }}
-                      >
-                        환불 정책
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
+                {FOOTER_GROUPS.map((g) => (
+                  <div key={g.title}>
+                    <p
+                      className="text-[11px] tracking-widest uppercase text-white/40 mb-4 font-medium"
+                      style={{ fontFamily: 'monospace' }}
+                    >
+                      {g.title}
+                    </p>
+                    <ul className="space-y-2.5">
+                      {g.links.map((l) => (
+                        <li key={l.href}>
+                          {l.external ? (
+                            <a
+                              href={l.href}
+                              target={l.href.startsWith('http') ? '_blank' : undefined}
+                              rel={l.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                              className="hover:text-white transition-colors duration-150"
+                              style={{ letterSpacing: '-0.01em' }}
+                            >
+                              {l.label}
+                            </a>
+                          ) : (
+                            <Link
+                              href={l.href}
+                              className="hover:text-white transition-colors duration-150"
+                              style={{ letterSpacing: '-0.01em' }}
+                            >
+                              {l.label}
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
             </div>
 

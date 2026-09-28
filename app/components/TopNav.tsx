@@ -6,13 +6,13 @@ import { useMemo, useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 
+// 2026-09-28 리뉴얼 v2: 웹사이트 제작이 메인. 사주·타로·음악은 Labs 하나로 묶는다.
 const LINKS = [
-  { href: '/outsourcing', label: '외주 개발' },
-  { href: '/products', label: '소프트웨어' },
-  { href: '/showcase', label: '제작 사례' },
-  { href: '/work/saju', label: '사주' },
-  { href: '/tarot', label: '타로' },
-  { href: '/music', label: '음악' },
+  { href: '/websites', label: '웹사이트 제작' },
+  { href: '/software', label: '소프트웨어' },
+  { href: '/custom', label: '맞춤 개발' },
+  { href: '/labs', label: 'Labs', also: ['/work/saju', '/tarot', '/music'] },
+  { href: '/contact', label: '문의하기' },
 ];
 
 export default function TopNav() {
@@ -79,7 +79,8 @@ export default function TopNav() {
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
-    return pathname === href || pathname.startsWith(href + '/');
+    const also = LINKS.find((l) => l.href === href)?.also ?? [];
+    return [href, ...also].some((h) => pathname === h || pathname.startsWith(h + '/'));
   };
 
   return (
@@ -163,7 +164,7 @@ export default function TopNav() {
               </Link>
             )}
             <Link
-              href="/outsourcing#contact"
+              href="/contact"
               className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--jsm-accent-hover)]"
               style={{
                 background: 'var(--jsm-accent)',
@@ -172,7 +173,7 @@ export default function TopNav() {
                 letterSpacing: '-0.01em',
               }}
             >
-              프로젝트 문의
+              무료 견적
             </Link>
 
             {/* 모바일 햄버거 */}
@@ -291,7 +292,7 @@ export default function TopNav() {
             {/* 드로어 하단 CTA */}
             <div className="px-4 pb-6">
               <Link
-                href="/outsourcing#contact"
+                href="/contact"
                 className="flex items-center justify-center w-full py-3 rounded-lg text-sm font-semibold transition-colors duration-150"
                 style={{
                   background: 'var(--jsm-accent)',
@@ -300,7 +301,7 @@ export default function TopNav() {
                   letterSpacing: '-0.01em',
                 }}
               >
-                프로젝트 문의
+                무료 견적 받기
               </Link>
             </div>
           </div>

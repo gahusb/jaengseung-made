@@ -663,9 +663,9 @@ function MyPageContent() {
             <Card>
               <CardTitle>빠른 메뉴</CardTitle>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <QuickLink href="/outsourcing#contact" title="외주 문의" sub="프로젝트 문의" />
-                <QuickLink href="/products" title="소프트웨어 보기" sub="완성 소프트웨어 목록" />
-                <QuickLink href="/outsourcing#contact" title="외주 의뢰" sub="맞춤 개발 문의" />
+                <QuickLink href="/contact" title="문의하기" sub="견적·상담 문의" />
+                <QuickLink href="/software" title="소프트웨어 보기" sub="완성 소프트웨어 목록" />
+                <QuickLink href="/websites" title="웹사이트 제작" sub="패키지·예시 보기" />
               </div>
             </Card>
           </div>
@@ -740,7 +740,7 @@ function MyPageContent() {
               <EmptyState
                 title="의뢰 내역이 없습니다"
                 desc="외주 개발·서비스 문의 내역이 여기에 표시됩니다."
-                linkHref="/outsourcing#contact"
+                linkHref="/contact"
                 linkLabel="외주 문의하기"
               />
             ) : (
@@ -793,7 +793,7 @@ function MyPageContent() {
               <EmptyState
                 title="구매한 제품이 없습니다"
                 desc="소프트웨어·자료를 구매하시면 여기서 다운로드할 수 있습니다."
-                linkHref="/products"
+                linkHref="/software"
                 linkLabel="소프트웨어 보기"
               />
             ) : (
@@ -855,7 +855,7 @@ function MyPageContent() {
                 <EmptyState
                   title="주문 내역이 없습니다"
                   desc="서비스 신청·외주 문의 내역이 여기에 표시됩니다."
-                  linkHref="/outsourcing#contact"
+                  linkHref="/contact"
                   linkLabel="외주 문의하기"
                 />
               ) : (

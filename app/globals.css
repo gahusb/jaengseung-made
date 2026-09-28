@@ -48,6 +48,11 @@
   --jsm-accent: #1d4ed8;        /* blue-700 포인트 (단일 포인트 컬러) */
   --jsm-accent-hover: #1e40af;  /* blue-800 */
   --jsm-accent-soft: #dbeafe;   /* blue-100 뱃지 배경 */
+  /* 상태 색상 (2026-09-28 CEO 승인) — 뱃지 전용. 본문 강조·장식 용도 금지 */
+  --jsm-success: #15803d;       /* green-700 입금 완료·답변 완료 */
+  --jsm-success-soft: #dcfce7;  /* green-100 */
+  --jsm-warn: #b45309;          /* amber-700 입금 대기·미답변 */
+  --jsm-warn-soft: #fef3c7;     /* amber-100 */
 
   /* 기존 kx 변수 재매핑 (레거시·숨김 라우트 /packages·/work·/music 호환용) */
   --kx-surface: var(--jsm-bg);

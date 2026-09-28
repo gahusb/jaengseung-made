@@ -27,12 +27,11 @@ export async function GET() {
   // 각 회원의 주문 수 + 결제 금액 집계
   const enriched = await Promise.all(
     (profiles ?? []).map(async (p: { id: string; email: string; full_name: string; created_at: string }) => {
-      const [ordersRes, paymentsRes] = await Promise.all([
-        supabase.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', p.id).eq('status', 'paid'),
-        supabase.from('payments').select('amount').eq('user_id', p.id).eq('status', 'paid'),
-      ]);
-      const totalPaid = (paymentsRes.data ?? []).reduce((s: number, x: { amount: number }) => s + x.amount, 0);
-      return { ...p, orderCount: ordersRes.count ?? 0, totalPaid };
+      // 결제 금액 단일 소스 = orders(status='paid') — payments는 레거시 PG로 더 이상 기록되지 않음
+      const { data: paid } = await supabase.from('orders').select('amount').eq('user_id', p.id).eq('status', 'paid');
+      const rows = (paid ?? []) as { amount: number | null }[];
+      const totalPaid = rows.reduce((s, x) => s + (x.amount ?? 0), 0);
+      return { ...p, orderCount: rows.length, totalPaid };
     })
   );
 
