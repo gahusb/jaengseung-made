@@ -75,7 +75,7 @@ export default function OutsourcingPage() {
   return (
     <>
       {/* ─────────────────── 1. HERO ─────────────────── */}
-      <section style={{ background: 'var(--jsm-surface)' }}>
+      <section className="public-page-hero" style={{ background: 'var(--jsm-surface)' }}>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-20 pb-16 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:pt-28 lg:pb-24">
           <div>
             <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color: 'var(--jsm-accent)' }}>

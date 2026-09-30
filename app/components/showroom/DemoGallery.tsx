@@ -63,7 +63,7 @@ export default function DemoGallery({ only, filter = true, limit }: Props) {
           return (
             <article
               key={s.slug}
-              className="flex flex-col rounded-2xl border p-3 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[var(--jsm-accent)] hover:shadow-[0_24px_60px_-32px_rgba(15,23,42,0.4)]"
+              className="showroom-demo-card flex flex-col border p-3 transition-[border-color,box-shadow] duration-200 hover:border-[var(--jsm-accent)]"
               style={{ background: 'var(--jsm-surface)', borderColor: 'var(--jsm-line)' }}
             >
               <a href={demoHref(s.slug)} target="_blank" rel="noopener noreferrer" aria-label={`${s.title} 라이브 예시 새 탭으로 열기`}>

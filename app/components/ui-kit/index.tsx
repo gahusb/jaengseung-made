@@ -94,7 +94,7 @@ export function PageHero({
   children?: React.ReactNode;
 }) {
   return (
-    <section style={{ background: 'var(--jsm-surface)' }}>
+    <section className="public-page-hero" style={{ background: 'var(--jsm-surface)' }}>
       <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:px-8 lg:pt-28 lg:pb-20">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color: 'var(--jsm-accent)' }}>

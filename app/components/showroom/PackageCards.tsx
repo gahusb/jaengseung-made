@@ -8,29 +8,25 @@ import { PRICE_TAX_NOTE, WEBSITE_PACKAGES, formatPackagePrice } from '@/lib/webs
 export default function PackageCards({ compact = false }: { compact?: boolean }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      {WEBSITE_PACKAGES.map((p) => {
+      {WEBSITE_PACKAGES.map((p, index) => {
         const featured = p.slug === 'brand';
         const items = compact ? p.includes.slice(0, 2) : p.includes;
         return (
           <Link
             key={p.slug}
             href={`/websites/${p.slug}`}
-            className="group relative flex flex-col rounded-2xl border p-6 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[var(--jsm-accent)] hover:shadow-[0_24px_60px_-32px_rgba(15,23,42,0.4)]"
+            className="showroom-package-card group relative flex flex-col border p-6 transition-[border-color,box-shadow] duration-200 hover:border-[var(--jsm-accent)]"
             style={{
               background: featured ? 'var(--jsm-navy)' : 'var(--jsm-surface)',
               borderColor: featured ? 'var(--jsm-navy)' : 'var(--jsm-line)',
             }}
           >
-            <span
-              className="self-start rounded-full px-2.5 py-1 text-[11px] font-semibold"
-              style={{
-                visibility: p.badge ? 'visible' : 'hidden',
-                background: featured ? 'rgba(255,255,255,0.12)' : 'var(--jsm-accent-soft)',
-                color: featured ? '#ffffff' : 'var(--jsm-accent)',
-              }}
-            >
-              {p.badge ?? '-'}
-            </span>
+            <div className="flex min-h-6 items-center justify-between gap-2">
+              <span className="text-[11px] font-bold tracking-[0.12em]" style={{ color: featured ? 'rgba(255,255,255,0.6)' : 'var(--jsm-ink-faint)' }}>
+                {String(index + 1).padStart(2, '0')} / 05
+              </span>
+              {p.badge && <span className="text-[11px] font-semibold" style={{ color: featured ? '#ffffff' : 'var(--jsm-accent)' }}>{p.badge}</span>}
+            </div>
             <h3 className="mt-4 break-keep text-lg font-bold" style={{ color: featured ? '#ffffff' : 'var(--jsm-ink)', ...KOR_TIGHT }}>
               {p.name}
             </h3>

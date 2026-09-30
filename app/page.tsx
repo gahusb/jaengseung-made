@@ -6,7 +6,7 @@ import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
 import ScrollReveal from './components/deepfield/ScrollReveal';
 import CountUp from './components/deepfield/CountUp';
 import HeroDemoRotator from './components/showroom/HeroDemoRotator';
-import DemoGallery from './components/showroom/DemoGallery';
+import ScrollShowcase from './components/showroom/ScrollShowcase';
 import PackageCards from './components/showroom/PackageCards';
 import { ArrowRight, BTN_PRIMARY, BTN_SECONDARY, KOR_BODY, KOR_TIGHT, SectionHeading } from './components/ui-kit';
 
@@ -67,9 +67,9 @@ export default async function Home() {
   return (
     <>
       {/* ─────────────────── 1. HERO ─────────────────── */}
-      <section style={{ background: 'var(--jsm-surface)' }}>
+      <section className="home-hero" style={{ background: 'var(--jsm-surface)' }}>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 pb-14 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:px-8 lg:pt-24 lg:pb-20">
-          <div>
+          <div className="home-hero__copy">
             <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color: 'var(--jsm-accent)' }}>
               <span className="inline-block h-1 w-1 rounded-full" style={{ background: 'var(--jsm-accent)' }} />
               website · software
@@ -99,7 +99,7 @@ export default async function Home() {
             </p>
           </div>
 
-          <div>
+          <div className="home-hero__visual">
             <HeroDemoRotator />
           </div>
         </div>
@@ -122,7 +122,7 @@ export default async function Home() {
       </section>
 
       {/* ─────────────────── 2. 패키지 ─────────────────── */}
-      <section style={{ background: 'var(--jsm-surface-alt)' }}>
+      <section className="home-packages" style={{ background: 'var(--jsm-surface-alt)' }}>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:px-8 lg:py-28">
           <ScrollReveal>
             <div className="flex flex-wrap items-end justify-between gap-6">
@@ -139,18 +139,18 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ─────────────────── 3. 예시 갤러리 ─────────────────── */}
-      <section style={{ background: 'var(--jsm-surface)' }}>
+      {/* ─────────────────── 3. 스크롤 쇼케이스 ─────────────────── */}
+      <section className="home-showcase" style={{ background: 'var(--jsm-surface)' }}>
         <div className="mx-auto max-w-6xl px-6 py-20 lg:px-8 lg:py-28">
           <ScrollReveal>
             <SectionHeading
               eyebrow="examples"
-              title="설명보다 먼저, 직접 열어 보세요"
-              desc="모두 실제로 동작하는 사이트입니다. 마음에 드는 디자인으로 바로 문의할 수 있습니다."
+              title="화면을 넘겨 보듯, 결과물을 보세요"
+              desc="가게 사이트부터 쇼핑몰, 운영 대시보드까지. 스크롤하면서 살펴보고, 궁금한 예시는 직접 열어 보세요."
             />
           </ScrollReveal>
-          <div className="mt-12">
-            <DemoGallery filter={false} limit={6} />
+          <div className="mt-12 lg:mt-16">
+            <ScrollShowcase />
           </div>
           <div className="mt-10 flex justify-center">
             <Link href="/websites#examples" className={BTN_SECONDARY} style={{ color: 'var(--jsm-ink)', borderColor: 'var(--jsm-line)', ...KOR_BODY }}>

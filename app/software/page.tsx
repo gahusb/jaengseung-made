@@ -56,7 +56,7 @@ export default async function ProductsPage() {
   return (
     <>
       {/* ─── Hero ─── */}
-      <section style={{ background: 'var(--jsm-surface)' }}>
+      <section className="public-page-hero" style={{ background: 'var(--jsm-surface)' }}>
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 lg:px-8 lg:pt-28 lg:pb-20">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color: 'var(--jsm-accent)' }}>
@@ -90,7 +90,7 @@ export default async function ProductsPage() {
                   <Link
                     key={p.id}
                     href={`/software/${p.id}`}
-                    className="group flex flex-col rounded-2xl border p-7 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[var(--jsm-accent)] hover:shadow-[0_24px_60px_-32px_rgba(15,23,42,0.4)] lg:p-8"
+                    className="showroom-demo-card group flex flex-col border p-7 transition-[border-color,box-shadow] duration-200 hover:border-[var(--jsm-accent)] lg:p-8"
                     style={{ background: 'var(--jsm-surface)', borderColor: 'var(--jsm-line)' }}
                   >
                     <h2 className="break-keep text-xl font-bold" style={{ color: 'var(--jsm-ink)', ...KOR_TIGHT }}>
