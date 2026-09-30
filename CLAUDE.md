@@ -105,6 +105,7 @@ app/
     admin/ad-channels/        — 광고 채널 CRUD (ad_channels 테이블)
     support/                  — 게시판 GET 목록(마스킹)·POST 작성 / [id] GET·DELETE / [id]/unlock 비회원 비밀번호 → 10분 열람 쿠키
     admin/support/            — 게시판 관리 GET / [id] PATCH(답변→answered+메일)·DELETE
+    t/route.ts                — POST 페이지뷰 비콘(SiteTracker). 봇·관리자·DNT 제외, 항상 204
     saju/analyze/route.ts     — 사주 AI 분석 (Gemini)
     tarot/interpret/route.ts  — 타로 AI 인사이트 (로그인·일 3회 제한)
     tarot/readings/route.ts   — 타로 리딩 저장·조회 (tarot_readings)
@@ -120,6 +121,7 @@ app/
 lib/
   website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만, 표시가 = VAT 포함)
   support/                    — 문의 게시판: constants(클라이언트 안전) · core(scrypt 해시·HMAC 열람토큰·권한·마스킹·검증) · server(열람자 판정·조회) · emails
+  analytics/                  — 자체 통계: core(경로 정제·봇 판별·비콘 검증) · events(recordEvent — site_events 기록, 실패해도 무시)
   showcase-samples.ts         — 예시 사이트 8종 단일 소스 (썸네일 public/demos/*.webp — scripts/capture-demos.mjs)
   service-visibility.ts       — 숨김 서비스 접근 가드
   product-access.ts           — orders→제품 접근 확장 (music tier 하위 호환)
@@ -215,6 +217,7 @@ lib/
 - 문의 CTA는 `/contact`(패키지 문의는 `/contact?package=<slug>`), 구매는 `/software/[id]` 구매 버튼으로 연결
 - 관리자 매출 집계 단일 소스 = `orders.status='paid'` (`payments`는 레거시 PG, 더 이상 기록되지 않음)
 - 가격 표기: 일반과세자 · **표시가 = VAT 포함 최종 금액** (`PRICE_TAX_NOTE`, 2026-09-28). 가격 노출 시 "VAT 포함" 병기
+- 자체 통계: 페이지뷰는 `SiteTracker`(PublicShell·demo 레이아웃) → `/api/t`, 전환(다운로드·주문·문의·게시글)은 각 API가 `after(() => recordEvent(...))`로 응답 뒤 기록. 통계 실패가 본 기능을 깨면 안 된다
 - 문의 게시판 권한 판정은 서버(`lib/support/core.ts`)에서만. `support_posts`는 RLS on + 정책 없음 → service role 전용
 - 가드레일 준수: gradient·blur·보라·이모지 금지, `--jsm-*` 토큰만 사용
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환

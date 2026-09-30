@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/security';
 import { authorLabel, hashIp, hashPassword, validateNewPost } from '@/lib/support/core';
 import { getViewer, listPosts } from '@/lib/support/server';
 import { notifyAdminNewPost } from '@/lib/support/emails';
+import { recordEvent, requestContext } from '@/lib/analytics/events';
 
 export const runtime = 'nodejs';
 
@@ -78,6 +79,9 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error('[support] admin notify failed:', e);
   }
+
+  const ctx = await requestContext(request);
+  after(() => recordEvent('support_post', { refId: v.category, userId: viewer.userId, ...ctx }));
 
   return NextResponse.json({ ok: true, id: data.id });
 }

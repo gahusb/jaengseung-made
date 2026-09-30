@@ -1,7 +1,7 @@
 # 쟁승메이드 사이트 리뉴얼 v2 — "웹사이트 제작" 메인 재정립 + 문의 게시판 + 관리자 대시보드
 
 - **작성일**: 2026-09-28
-- **상태**: CEO 승인 완료 (2026-09-28) — **Phase A·B 구현 완료** (브랜치 `feat/renewal-v2-a`), Phase C 대기
+- **상태**: CEO 승인 완료 (2026-09-28) — **Phase A·B·C 구현 완료** (브랜치 `feat/renewal-v2-a`), Phase D 대기
 - **선행 문서**: 2026-06-11 site-renewal-outsourcing-products-design, 2026-06-30 jsm-light-redesign-design
 - **목표**: 처음 온 방문자가 5초 안에 "여기는 웹사이트를 만들어 주고, 바로 쓰는 소프트웨어도 파는 곳"임을 알게 한다.
   예시(데모)로 상품을 보여주고, 문의 경로(게시판·메일·카카오)를 하나로 모으고, 관리자가 매출·견적·방문·다운로드를 한 화면에서 본다.
@@ -258,3 +258,11 @@ Hero(패키지명·가격·기간) → **데모 미리보기**(iframe 대신 스
 - 비회원 열람: `/api/support/[id]/unlock` 비밀번호 검증 → HMAC 쿠키 `sv_<id>` 10분. 회원 글은 비밀번호로 열 수 없음(로그인만).
 - 스팸: honeypot(`website`) + IP당 분당 3회 작성 제한 + 비밀번호 시도 IP·글당 10분 10회. 필요 시 Turnstile 추가.
 - 스펙과 차이: 마이페이지 "내 문의" 섹션 대신 퀵링크 → `/support?mine=1`(회원 필터)로 대체.
+
+## 16. Phase C 구현 메모 (2026-09-30)
+- 마이그레이션 `2026-09-30-site-events.sql` — **NAS 컷오버 때 NAS 에만 적용**(A안 결정: 곧 버릴 클라우드엔 미적용). 미적용 환경에선 기록만 조용히 생략(첫 실패 1회 경고 로그).
+- 스펙 대비 변경: `site_daily_stats` 일별 집계 테이블은 **보류** — 트래픽 규모상 원시 이벤트 직접 집계로 충분. Phase D 통계 API 가 180일 초과분 정리를 겸한다.
+- 방문자 ID 는 서버 Set-Cookie 대신 **클라이언트가 만드는 1st-party 쿠키**(sendBeacon 응답 쿠키는 브라우저마다 불안정). 서버 이벤트는 같은 쿠키를 읽어 퍼널을 잇는다.
+- 제외: 봇 UA(HeadlessChrome 포함)·관리자 세션·DNT/GPC·/admin·/api. 토큰형 경로(/track·/quote·/portfolio·/support/[id])는 패턴으로 뭉쳐 개인 링크를 남기지 않는다.
+- 예시 사이트(/demo/*)도 수집(셸 밖이라 레이아웃에 별도 마운트) — "예시 조회 → 문의" 퍼널용.
+- 전환 이벤트: download(sign-link 발급 시점, ref=product_id) · order_create(ref=product_id) · contact_submit(ref=서비스 라벨, 패키지명 포함) · support_post(ref=분류).

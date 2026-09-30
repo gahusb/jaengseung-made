@@ -49,7 +49,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td className="border border-slate-200 px-3 py-2">자동 수집</td>
-                <td className="border border-slate-200 px-3 py-2">접속 IP, 브라우저 종류, 접속 일시, 쿠키</td>
+                <td className="border border-slate-200 px-3 py-2">접속 IP, 브라우저 종류, 접속 일시, 쿠키 (방문 통계용 무작위 식별 쿠키 <code>jsm_vid</code> — 개인을 식별하지 않으며 1년 후 만료, 브라우저의 추적 거부(Do Not Track) 설정 시 수집 안 함)</td>
               </tr>
             </tbody>
           </table>
@@ -73,6 +73,7 @@ export default function PrivacyPage() {
             <li>문의 게시판 글: 작성자·관리자가 삭제하거나 회원이 탈퇴할 때까지 (즉시 파기)</li>
             <li>결제 기록: 5년 (전자상거래법)</li>
             <li>접속 로그: 3개월 (통신비밀보호법)</li>
+            <li>방문 통계 기록(방문 경로·기기 유형·유입 사이트): 180일 후 파기</li>
           </ul>
         </section>
 

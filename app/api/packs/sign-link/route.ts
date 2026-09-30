@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient as createSSRClient } from '@supabase/ssr';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserAccessibleProductIds, getFileById } from '@/lib/supabase/product-files';
 import { signLink } from '@/lib/web-backend';
+import { recordEvent, requestContext } from '@/lib/analytics/events';
 
 export const runtime = 'nodejs';
 
@@ -49,6 +50,10 @@ export async function POST(request: Request) {
       file_path: file.file_path,
       expires_in_seconds: EXPIRES_IN_SEC,
     });
+    // 다운로드 통계 — 서명 링크 발급 시점을 다운로드 1건으로 본다(신뢰할 수 있는 서버 소스)
+    const ctx = await requestContext(request);
+    const productId = file.product_id;
+    after(() => recordEvent('download', { refId: productId, userId: user.id, ...ctx }));
     return NextResponse.json({ url, expiresAt: expires_at });
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'unknown';

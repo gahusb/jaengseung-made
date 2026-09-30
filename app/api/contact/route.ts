@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { Resend } from 'resend';
 import {
   escapeHtml,
@@ -11,6 +11,7 @@ import {
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { sendRequestReceivedEmail } from '@/lib/request-emails';
+import { recordEvent, requestContext } from '@/lib/analytics/events';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -178,6 +179,10 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    // 전환 통계 — ref_id 에 서비스 라벨(패키지 문의면 패키지명 포함)
+    const ctx = await requestContext(request);
+    after(() => recordEvent('contact_submit', { refId: service || projectType || null, userId, ...ctx }));
 
     return NextResponse.json(
       {

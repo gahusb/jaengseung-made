@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient as createSSRClient } from '@supabase/ssr';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getProductById } from '@/lib/supabase/product-files';
 import { sanitizeStr, checkRateLimit } from '@/lib/security';
 import { sendOrderReceivedEmails } from '@/lib/order-emails';
+import { recordEvent, requestContext } from '@/lib/analytics/events';
 
 export const runtime = 'nodejs';
 
@@ -139,6 +140,8 @@ export async function POST(request: Request) {
     console.error('[Orders] email send error:', mailError);
   }
 
-  // 7) 응답
+  // 7) 전환 통계 + 응답
+  const ctx = await requestContext(request);
+  after(() => recordEvent('order_create', { refId: productId, userId: user.id, ...ctx }));
   return NextResponse.json({ orderId });
 }

@@ -1,6 +1,7 @@
 import TopNav from './TopNav';
 import Link from 'next/link';
 import KakaoFloatButton from './KakaoFloatButton';
+import SiteTracker from './SiteTracker';
 import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
 
 type FooterLink = { href: string; label: string; external?: boolean };
@@ -135,6 +136,7 @@ export default function PublicShell({ children }: { children: React.ReactNode })
       </main>
 
       <KakaoFloatButton />
+      <SiteTracker />
     </>
   );
 }
