@@ -122,6 +122,7 @@ lib/
   website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만, 표시가 = VAT 포함)
   support/                    — 문의 게시판: constants(클라이언트 안전) · core(scrypt 해시·HMAC 열람토큰·권한·마스킹·검증) · server(열람자 판정·조회) · emails
   analytics/                  — 자체 통계: core(경로 정제·봇 판별·비콘 검증) · events(recordEvent — site_events 기록, 실패해도 무시)
+  admin-stats/aggregate.ts    — 관리자 대시보드 집계(KST 일별 버킷·순방문자·기간/비교구간·견적 금액) 순수 함수
   showcase-samples.ts         — 예시 사이트 8종 단일 소스 (썸네일 public/demos/*.webp — scripts/capture-demos.mjs)
   service-visibility.ts       — 숨김 서비스 접근 가드
   product-access.ts           — orders→제품 접근 확장 (music tier 하위 호환)
@@ -216,6 +217,7 @@ lib/
 - 서비스 페이지 공통 구조: Hero → Features → Pricing → FAQ → CTA
 - 문의 CTA는 `/contact`(패키지 문의는 `/contact?package=<slug>`), 구매는 `/software/[id]` 구매 버튼으로 연결
 - 관리자 매출 집계 단일 소스 = `orders.status='paid'` (`payments`는 레거시 PG, 더 이상 기록되지 않음)
+- 관리자 대시보드(`/admin/dashboard`)는 `GET /api/admin/stats?range=7d|30d|90d|month` 하나로 그린다. 차트는 의존성 없는 SVG(`app/admin/dashboard/charts.tsx`, 단일 시리즈 #3987e5 — dataviz 검증). 이중 축 금지(방문·다운로드는 차트 분리)
 - 가격 표기: 일반과세자 · **표시가 = VAT 포함 최종 금액** (`PRICE_TAX_NOTE`, 2026-09-28). 가격 노출 시 "VAT 포함" 병기
 - 자체 통계: 페이지뷰는 `SiteTracker`(PublicShell·demo 레이아웃) → `/api/t`, 전환(다운로드·주문·문의·게시글)은 각 API가 `after(() => recordEvent(...))`로 응답 뒤 기록. 통계 실패가 본 기능을 깨면 안 된다
 - 문의 게시판 권한 판정은 서버(`lib/support/core.ts`)에서만. `support_posts`는 RLS on + 정책 없음 → service role 전용
