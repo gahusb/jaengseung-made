@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyAdminTokenNode } from '@/lib/admin-auth';
 import { cookies } from 'next/headers';
+import { invalidContractTerm } from '@/lib/project-phase';
 
 export const runtime = 'nodejs';
 
@@ -36,7 +37,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     'title', 'client_name', 'client_email', 'client_phone',
     'wbs', 'items', 'maintenance', 'notes', 'status',
     'valid_until', 'discount',
+    'deposit_rate', 'free_revisions', 'review_days', // 계약 조건 — 견적서마다 관리자가 정함
   ] as const;
+
+  const badTerm = invalidContractTerm(body);
+  if (badTerm) {
+    return NextResponse.json({ error: `계약 조건(${badTerm}) 값이 올바르지 않습니다` }, { status: 400 });
+  }
 
   const sanitizedBody = Object.fromEntries(
     ALLOWED_FIELDS

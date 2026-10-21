@@ -8,6 +8,8 @@ import type { User } from '@supabase/supabase-js';
 import TelegramGuideModal from '@/app/components/TelegramGuideModal';
 import BankTransferModal from '@/app/components/BankTransferModal';
 import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
+import { PROJECT_PHASE, isProjectPhase } from '@/lib/project-phase';
+import { PRICE_TAX_NOTE } from '@/lib/website-packages';
 import { findCard } from '@/lib/tarot/cards';
 import {
   REQUEST_STATUS,
@@ -129,7 +131,7 @@ interface ProductOrder {
 
 // 발주·진행 (quotes 기반 — 견적 수락 시 발주서로 전환, /api/projects)
 type ProjectMilestone = { quote_id: string; step_number: number; title: string; status: 'pending' | 'in_progress' | 'completed' };
-type Project = { id: string; title: string; status: string; total: number; created_at: string; milestones: ProjectMilestone[] };
+type Project = { id: string; title: string; status: string; phase: string | null; total: number; created_at: string; milestones: ProjectMilestone[] };
 
 const QUOTE_STATUS_LABELS: Record<string, string> = {
   sent: '견적 발송', accepted: '발주 확정', in_progress: '진행중', completed: '완료', delivered: '납품 완료',
@@ -1379,13 +1381,13 @@ function ProjectCard({ project }: { project: Project }) {
             className="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap"
             style={{ background: 'var(--jsm-accent-soft)', color: 'var(--jsm-accent)' }}
           >
-            {QUOTE_STATUS_LABELS[project.status] ?? project.status}
+            {isProjectPhase(project.phase) ? PROJECT_PHASE[project.phase].label : (QUOTE_STATUS_LABELS[project.status] ?? project.status)}
           </span>
         </div>
       </div>
 
       <div className="text-sm font-semibold mb-4" style={{ color: 'var(--jsm-ink)', ...KOR_BODY }}>
-        {project.total.toLocaleString('ko-KR')}원
+        {project.total.toLocaleString('ko-KR')}원 ({PRICE_TAX_NOTE})
       </div>
 
       {project.milestones.length > 0 && (

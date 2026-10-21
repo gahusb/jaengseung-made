@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { DEFAULT_CONTRACT_TERMS, splitPayment } from '@/lib/project-phase';
+import ProjectPanel from './ProjectPanel';
 
 /* ─── 타입 ─────────────────────────────────────────────── */
 interface WBSTask { id: string; name: string; duration: string; description: string; }
@@ -19,6 +21,7 @@ interface QuoteForm {
   title: string; client_name: string; client_email: string;
   valid_until: string; status: string;
   wbs: WBSPhase[]; items: QuoteItem[]; maintenance: MaintenancePlan[]; notes: string;
+  deposit_rate: number; free_revisions: number; review_days: number; // 계약 조건 (lib/project-phase.ts)
 }
 
 const newId = () => Math.random().toString(36).slice(2, 9);
@@ -56,6 +59,9 @@ export default function QuoteEditorPage() {
     title: '새 견적서', client_name: '', client_email: '',
     valid_until: '', status: 'draft',
     wbs: [], items: [], maintenance: [], notes: '',
+    deposit_rate: DEFAULT_CONTRACT_TERMS.depositRate,
+    free_revisions: DEFAULT_CONTRACT_TERMS.freeRevisions,
+    review_days: DEFAULT_CONTRACT_TERMS.reviewDays,
   });
   const [publicToken, setPublicToken] = useState('');
   const [loading, setLoading] = useState(true);
@@ -77,6 +83,9 @@ export default function QuoteEditorPage() {
             valid_until: q.valid_until?.slice(0, 10) ?? '', status: q.status,
             wbs: q.wbs ?? [], items: q.items ?? [],
             maintenance: q.maintenance ?? [], notes: q.notes ?? '',
+            deposit_rate: q.deposit_rate ?? DEFAULT_CONTRACT_TERMS.depositRate,
+            free_revisions: q.free_revisions ?? DEFAULT_CONTRACT_TERMS.freeRevisions,
+            review_days: q.review_days ?? DEFAULT_CONTRACT_TERMS.reviewDays,
           });
           setPublicToken(q.public_token);
         }
@@ -84,14 +93,21 @@ export default function QuoteEditorPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const save = useCallback(async (silent = false) => {
+  const save = useCallback(async (silent = false): Promise<boolean> => {
     if (!silent) setSaving(true);
-    await fetch(`/api/admin/quotes/${id}`, {
+    const res = await fetch(`/api/admin/quotes/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form),
     });
-    if (!silent) { setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2000); }
+    if (!silent) setSaving(false);
+    if (!res.ok) {
+      const d = await res.json().catch(() => null);
+      alert(d?.error || '저장에 실패했습니다');
+      return false;
+    }
+    if (!silent) { setSaved(true); setTimeout(() => setSaved(false), 2000); }
+    return true;
   }, [id, form]);
 
   // ── Milestones ──────────────────────────
@@ -135,6 +151,8 @@ export default function QuoteEditorPage() {
     if (!confirm("고객에게 견적 메일을 발송하고 상태를 '발송됨'으로 변경합니다.")) return;
     setSending(true);
     try {
+      // 화면의 항목·계약 조건이 그대로 고객에게 가도록 먼저 저장
+      if (!(await save(true))) return;
       const res = await fetch(`/api/admin/quotes/${id}/send`, { method: 'POST' });
       const d = await res.json();
       if (res.ok && d.success) {
@@ -359,6 +377,29 @@ export default function QuoteEditorPage() {
                   </select>
                 </Field>
               </div>
+            </div>
+
+            {/* 계약 조건 — 고객이 수락 시 동의, 착수금·잔금은 수락 금액 기준으로 확정 */}
+            <div className="bg-slate-900 rounded-xl border border-slate-700 p-5 space-y-4">
+              <h3 className="text-slate-400 text-xs font-semibold uppercase tracking-wider">계약 조건</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <Field label="착수금 비율 (%)">
+                  <input className={inp} type="number" min={0} max={100} step={1} value={form.deposit_rate}
+                    onChange={(e) => setField('deposit_rate', Number(e.target.value))} />
+                </Field>
+                <Field label="무상 수정 (회)">
+                  <input className={inp} type="number" min={0} step={1} value={form.free_revisions}
+                    onChange={(e) => setField('free_revisions', Number(e.target.value))} />
+                </Field>
+                <Field label="검수 기한 (일)">
+                  <input className={inp} type="number" min={1} step={1} value={form.review_days}
+                    onChange={(e) => setField('review_days', Number(e.target.value))} />
+                </Field>
+              </div>
+              <p className="text-slate-500 text-xs">
+                전체 합계 기준 착수금 {splitPayment(totalPrice, form.deposit_rate).deposit.toLocaleString()}원 · 잔금 {splitPayment(totalPrice, form.deposit_rate).balance.toLocaleString()}원 (VAT 포함)
+                — 실제 금액은 고객이 고른 항목 기준으로 수락 시 확정됩니다. 무상 수정 초과분은 유지보수 계약, 검수 기한이 지나면 고객 검수 요청은 무효.
+              </p>
             </div>
 
             {/* 요약 카드 */}
@@ -594,6 +635,7 @@ export default function QuoteEditorPage() {
         {/* ── 진행 단계 ── */}
         {tab === '진행 단계' && (
           <div className="max-w-2xl space-y-4">
+            <ProjectPanel quoteId={id} />
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-white font-bold">프로젝트 진행 단계 관리</h3>
@@ -603,14 +645,14 @@ export default function QuoteEditorPage() {
                 onClick={initDefaultMilestones}
                 className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-600/30 transition-all"
               >
-                기본 7단계 초기화
+                기본 8단계 초기화
               </button>
             </div>
 
             {milestones.length === 0 ? (
               <div className="text-center py-12 bg-slate-900 rounded-xl border border-slate-800">
                 <p className="text-slate-400 text-sm mb-3">진행 단계가 없습니다</p>
-                <p className="text-slate-600 text-xs">위의 &apos;기본 7단계 초기화&apos; 버튼으로 표준 단계를 추가하세요</p>
+                <p className="text-slate-600 text-xs">위의 &apos;기본 8단계 초기화&apos; 버튼으로 표준 단계를 추가하세요</p>
               </div>
             ) : (
               <div className="space-y-3">

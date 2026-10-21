@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
+import { PRICE_TAX_NOTE } from '@/lib/website-packages';
+import { splitPayment } from '@/lib/project-phase';
+import ProjectStatus, { type ProjectQuote } from './ProjectStatus';
 
 interface WBSTask { id: string; name: string; duration: string; description: string; }
 interface WBSPhase { id: string; phase: string; tasks: WBSTask[]; }
@@ -13,10 +16,17 @@ interface MaintenancePlan {
   id: string; name: string; period: string; monthlyFee: number;
   includes: string[]; recommended: boolean;
 }
-interface Quote {
+interface Quote extends ProjectQuote {
   id: string; title: string; client_name: string; valid_until: string | null;
   status: string; wbs: WBSPhase[]; items: QuoteItem[];
   maintenance: MaintenancePlan[]; notes: string; created_at: string;
+  deposit_rate: number; review_days: number; // 계약 조건 (free_revisions 는 ProjectQuote)
+}
+
+/** 수락·거절 실패 응답(미발송·만료·서버 오류)의 안내 문구 — 실패를 성공 화면으로 보여주지 않기 위함 */
+async function errorMessage(res: Response): Promise<string> {
+  const d = await res.json().catch(() => null);
+  return d?.error || '처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -40,6 +50,7 @@ export default function QuotePage() {
   const [rejected, setRejected] = useState(false);
   const [alreadyProcessed, setAlreadyProcessed] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [agreed, setAgreed] = useState(false); // 계약 조건 동의 (수락 = 계약 체결)
 
   useEffect(() => {
     const handleAfterPrint = () => setIsPrinting(false);
@@ -87,17 +98,20 @@ export default function QuotePage() {
   const maintenanceTotal = selectedPlan ? selectedPlan.monthlyFee : 0;
   const grandTotal = requiredTotal + optionalTotal;
 
+  const payment = splitPayment(grandTotal, quote?.deposit_rate ?? 30);
+
   async function handleAccept() {
-    if (!quote) return;
+    if (!quote || !agreed) return;
     setSubmitting(true);
     const selectedItems = quote.items.filter((i) => !i.optional || checkedOptional[i.id]).map((i) => i.id);
     const res = await fetch(`/api/quote/${token}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ selectedItems, selectedMaintenance, total: grandTotal }),
+      body: JSON.stringify({ selectedItems, selectedMaintenance, agreeTerms: agreed }), // 금액은 서버가 견적서로 계산
     });
     setSubmitting(false);
     if (res.status === 409) { setAlreadyProcessed(true); return; }
+    if (!res.ok) { alert(await errorMessage(res)); return; }
     setSubmitted(true);
   }
 
@@ -113,6 +127,7 @@ export default function QuotePage() {
     });
     setSubmitting(false);
     if (res.status === 409) { setAlreadyProcessed(true); return; }
+    if (!res.ok) { alert(await errorMessage(res)); return; }
     setRejected(true);
   }
 
@@ -145,8 +160,8 @@ export default function QuotePage() {
         <div style={{ fontSize: 80, animation: 'pop 0.5s ease forwards' }}>🎉</div>
         <h1 style={{ color: 'var(--jsm-ink)', fontSize: 28, fontWeight: 800, fontFamily: 'sans-serif', textAlign: 'center' }}>견적을 수락해 주셨습니다!</h1>
         <p style={{ color: 'var(--jsm-ink-soft)', fontFamily: 'sans-serif', textAlign: 'center', lineHeight: 1.7 }}>
-          담당자가 확인 후 빠른 시일 내에 연락드리겠습니다.<br />
-          선택하신 내용을 기반으로 계약을 진행합니다.
+          계약이 체결되었습니다. 착수금 {payment.deposit.toLocaleString()}원 입금 안내를 메일로 보내드렸습니다.<br />
+          입금이 확인되면 제작을 시작하며, 진행 현황은 이 페이지에서 확인하실 수 있습니다.
         </p>
         <div style={{ background: 'var(--jsm-surface)', border: '1px solid var(--jsm-accent-soft)', borderRadius: 16, padding: '24px 32px', textAlign: 'center', boxShadow: '0 4px 20px rgba(29,78,216,0.08)' }}>
           <div style={{ color: 'var(--jsm-ink-soft)', fontSize: 14, fontFamily: 'sans-serif', marginBottom: 8 }}>최종 견적 금액</div>
@@ -308,6 +323,9 @@ export default function QuotePage() {
 
       {/* 본문 */}
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px' }}>
+
+        {/* 수락된 견적 — 계약 이후 진행 현황 (착수금·납품·검수·잔금) */}
+        {quote.status === 'accepted' && !isPrinting && <ProjectStatus token={token} quote={quote} />}
 
         {/* ── 개요 ── */}
         {(isPrinting || activeTab === 'overview') && (
@@ -501,7 +519,7 @@ export default function QuotePage() {
                   </div>
                 )}
                 <div style={{ borderTop: '1px solid var(--jsm-line)', paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ color: 'var(--jsm-ink)', fontWeight: 700, fontSize: 16 }}>합계 (VAT 별도)</span>
+                  <span style={{ color: 'var(--jsm-ink)', fontWeight: 700, fontSize: 16 }}>합계 ({PRICE_TAX_NOTE})</span>
                   <span style={{ color: 'var(--jsm-ink)', fontWeight: 800, fontSize: 24, fontFamily: 'monospace' }}>{grandTotal.toLocaleString()}원</span>
                 </div>
               </div>
@@ -553,6 +571,22 @@ export default function QuotePage() {
           </div>
         )}
 
+        {/* 계약 조건 — 수락 시 동의 (2026-10-13 CEO 결정) */}
+        <div id="contract-terms" style={{ marginTop: 40, background: 'var(--jsm-surface)', borderRadius: 12, border: '1px solid var(--jsm-line)', padding: 24 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--jsm-ink-soft)', marginBottom: 12, letterSpacing: '0.1em' }}>계약 조건</h3>
+          <ul style={{ color: 'var(--jsm-ink-soft)', fontSize: 14, lineHeight: 1.9, paddingLeft: 18, margin: 0 }}>
+            <li>
+              착수금 {quote.deposit_rate}% · 잔금 {100 - quote.deposit_rate}%
+              {quote.status !== 'accepted' && <> — 현재 선택 기준 착수금 {payment.deposit.toLocaleString()}원 · 잔금 {payment.balance.toLocaleString()}원 ({PRICE_TAX_NOTE})</>}
+            </li>
+            <li>착수금 입금이 확인되면 제작을 시작합니다.</li>
+            <li>납품 후 {quote.review_days}일 안에 검수 완료 또는 수정 요청을 남겨 주세요. 기한이 지나면 검수 요청은 무효 처리되며, 담당자가 확인 후 안내드립니다.</li>
+            <li>무상 수정은 {quote.free_revisions}회까지이며, 이후 추가 수정은 유지보수 계약으로 진행됩니다.</li>
+            <li>검수 완료 확인 후 잔금을 안내드리며, 잔금 입금이 확인되면 프로젝트가 완료됩니다.</li>
+            <li>모든 단계는 담당자가 확인한 뒤 처리됩니다.</li>
+          </ul>
+        </div>
+
         {/* 특이사항 */}
         {quote.notes && (
           <div style={{ marginTop: 40, background: 'var(--jsm-surface)', borderRadius: 12, border: '1px solid var(--jsm-line)', padding: 24 }}>
@@ -575,7 +609,11 @@ export default function QuotePage() {
                 )}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.85)', fontSize: 14, cursor: 'pointer' }}>
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 18, height: 18 }} />
+                <span><a href="#contract-terms" style={{ color: 'white', textDecoration: 'underline' }}>계약 조건</a>에 동의합니다</span>
+              </label>
               <button onClick={handleReject} disabled={submitting}
                 style={{
                   padding: '14px 24px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.25)', cursor: 'pointer',
@@ -587,13 +625,14 @@ export default function QuotePage() {
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.75)'; }}>
                 정중히 거절
               </button>
-              <button onClick={handleAccept} disabled={submitting}
+              <button onClick={handleAccept} disabled={submitting || !agreed}
+                title={agreed ? undefined : '계약 조건에 동의해 주세요'}
                 style={{
-                  padding: '14px 36px', borderRadius: 12, border: 'none', cursor: 'pointer',
+                  padding: '14px 36px', borderRadius: 12, border: 'none', cursor: agreed ? 'pointer' : 'not-allowed',
                   background: 'var(--jsm-accent)',
                   color: 'white', fontSize: 16, fontWeight: 700, transition: 'all 0.2s',
                   boxShadow: '0 8px 32px rgba(29,78,216,0.4)',
-                  opacity: submitting ? 0.7 : 1,
+                  opacity: submitting || !agreed ? 0.5 : 1,
                 }}>
                 {submitting ? '처리 중...' : '이 견적으로 진행하겠습니다 →'}
               </button>
@@ -605,7 +644,7 @@ export default function QuotePage() {
       {/* 수락된 경우 */}
       {quote.status === 'accepted' && (
         <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(5,150,105,0.08)', borderTop: '1px solid rgba(5,150,105,0.3)', padding: '16px 24px', textAlign: 'center' }}>
-          <p style={{ color: '#059669', fontWeight: 600, fontSize: 16 }}>✓ 이미 수락된 견적서입니다</p>
+          <p style={{ color: '#059669', fontWeight: 600, fontSize: 16 }}>계약된 견적서입니다 — 위 진행 현황에서 단계를 확인하세요</p>
         </div>
       )}
 

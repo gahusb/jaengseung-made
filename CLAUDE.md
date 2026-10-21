@@ -47,7 +47,8 @@ admin/services 패널에서 ON/OFF 전환 가능.
 - **DB**: Supabase (클라우드 + NAS self-host 이중 운영)
 - **Email**: Resend (`RESEND_API_KEY`) — 문의 접수·주문 확인·견적 발송 메일
 - **Analytics**: Google Analytics G-WG77RNHXRK
-- **Test**: vitest (`npm test`) — lib 단위 테스트
+- **Test**: vitest (`npm test`) — `unit`(lib 순수 함수) + `flow`(라우트 핸들러 실호출 서비스 플로우, `tests/flows/`)
+- **커밋 하네스**: `.githooks/pre-commit` → `npm run verify`(typecheck + unit + flow). 완성 조건은 `docs/DEFINITION-OF-DONE.md`
 - **Deployment**: Vercel (NAS self-host 전환 진행 중, 컷오버 전 Vercel 운영)
 
 ## 디자인 시스템 (`--jsm-*` 토큰)
@@ -100,8 +101,10 @@ app/
   api/
     contact/route.ts          — POST: 의뢰 접수 (public_token 발급 + 고객 메일)
     orders/route.ts           — POST: 주문 생성(pending)
-    quote/[token]/route.ts    — GET/POST: 견적 조회·수락/거절
+    quote/[token]/route.ts    — GET/POST: 견적 조회·수락(계약 동의 필수)/거절
+    quote/[token]/review/route.ts — POST: 고객 검수 의견 (완료/수정 요청, 단계 전환은 관리자)
     admin/quotes/[id]/send/route.ts  — 견적 발송 (메일 + 'quoted' 상태 동기화)
+    admin/quotes/[id]/project/route.ts — POST: 외주 진행 처리 (착수금·납품·수정 확인·검수 확인·잔금)
     admin/ad-channels/        — 광고 채널 CRUD (ad_channels 테이블)
     support/                  — 게시판 GET 목록(마스킹)·POST 작성 / [id] GET·DELETE / [id]/unlock 비회원 비밀번호 → 10분 열람 쿠키
     admin/support/            — 게시판 관리 GET / [id] PATCH(답변→answered+메일)·DELETE
@@ -127,6 +130,9 @@ lib/
   service-visibility.ts       — 숨김 서비스 접근 가드
   product-access.ts           — orders→제품 접근 확장 (music tier 하위 호환)
   request-status.ts           — 의뢰 상태 머신 단일 소스
+  quote-total.ts              — 견적 수락 금액·항목 계산 단일 소스 (수락 API·진행 현황 공용)
+  project-phase.ts            — 외주 계약 이후 진행 단계 상태 머신·착수금 분할·계약 조건 검증 단일 소스
+  bank.ts                     — 입금 계좌 단일 소스 (주문·외주 메일·화면 공용)
   order-emails.ts             — 주문 관련 Resend 메일
   request-emails.ts           — 의뢰 관련 Resend 메일
   supabase/
@@ -170,6 +176,26 @@ lib/
 | `accepted → in_progress` | 관리자 착수 처리 |
 | `in_progress → completed` | 관리자 완료 처리 |
 
+- 견적 수락 금액·항목은 서버가 견적서로 계산 (`lib/quote-total.ts`, 클라이언트 금액 무시). 초안 400 · 만료 410 · 이미 처리 409
+- **견적 수락 = 계약 체결** (계약 조건 동의 필수). 이후 진행 단계 `quotes.phase` — 상태 머신 단일 소스 `lib/project-phase.ts`
+
+```
+수락(계약 동의) → awaiting_deposit ─착수금 확인→ in_progress ─납품 등록→ delivered
+   delivered ─고객 검수 의견→ review_submitted ─수정 확인(무상 1회 차감)→ in_progress → 재납품
+   delivered | review_submitted ─검수 완료 확인→ awaiting_balance ─잔금 확인→ completed
+```
+
+| 규칙 (2026-10-13 CEO) | 내용 |
+|------|------|
+| 착수금 | 견적서마다 관리자가 비율 지정 (기본 30%, 잔금 = 나머지). 수락 시 금액 확정 |
+| 무상 수정 | 견적서마다 횟수 지정 (기본 2회). 소진 시 수정 요청 불가 → 유지보수 재계약 |
+| 검수 기한 | 납품일 + N일 (기본 7일). 경과 시 고객 검수 요청 무효(410) |
+| 처리 주체 | **모든 단계 전환은 관리자 확인 후** (`POST /api/admin/quotes/[id]/project`). 고객은 검수 의견만 (`POST /api/quote/[token]/review`) |
+| 표기 | 금액 전부 VAT 포함 |
+
+- 착수금 확인 → 의뢰 `in_progress`, 잔금 확인 → 의뢰 `completed` 자동 동기화. 단계마다 고객 메일(`sendProjectEmail`)
+- 마이그레이션 `2026-10-13-outsourcing-contract.sql`을 **배포 전에** 적용 (공개 견적 조회가 새 컬럼 select). 리뉴얼 v2와 함께 컷오버로 나가므로 **NAS에만** 적용 (컷오버 동기는 data-only라 컬럼 유지)
+
 ---
 
 ## 결제 플로우 (계좌이체 단일 소스)
@@ -188,6 +214,7 @@ lib/
 ```
 
 - `lib/product-access.ts`: orders 기반 접근 + music tier 하위 호환
+- 재구매 방지: 이미 받을 수 있는 제품(paid, 상위 tier 포함)은 `/api/orders` 409. 환불(cancelled) 후엔 재주문 가능. music_video는 트랙 단위
 
 ### 음악 영상화 발주 (music_video, 유료 계좌이체) — Phase 3b
 
@@ -199,8 +226,8 @@ lib/
   → 입금 안내 메일 (기존 계좌이체 흐름 재사용)
 
 관리자 납품 (/admin/orders)
-  → music_video 주문에 연결 트랙(title·audio) 표시
-  → 영상 URL 입력 + "납품 완료" → PATCH {id, status:'paid', videoUrl}
+  → music_video 주문에 연결 트랙(title·audio) 표시 — 일반 "입금 확인" 버튼 없음 (입금 확인 = 납품)
+  → 영상 URL 입력 + "납품 완료" → PATCH {id, status:'paid', videoUrl}  (URL 없는 paid 는 서버가 400)
      → music_tracks.video_url 세팅 + video_status='delivered'
   → (선택) "제작 중" → PATCH {id, videoStatus:'in_progress'}
 
@@ -225,6 +252,7 @@ lib/
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시
 - DB 마이그레이션은 클라우드 Supabase + NAS self-host **양쪽** 적용 필수
+- 판매·결제 경로(`/api/orders`, `/api/admin/orders`, `/api/admin/products`, `/api/admin/packs`, `/api/packs/*`)를 바꾸면 `docs/DEFINITION-OF-DONE.md` Stage 1 조건과 `tests/flows/sales.flow.test.ts`를 함께 갱신. 외주 경로(`/api/contact`, `/api/admin/contacts`, `/api/admin/quotes*`, `/api/quote/*`, `/api/admin/milestones*`, `/api/projects*`)는 Stage 2와 `tests/flows/outsourcing.flow.test.ts`. 새 쿼리 체인을 쓰면 `tests/support/fake-supabase.ts`에도 추가
 
 ---
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { computeQuoteAcceptance } from '@/lib/quote-total';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +14,7 @@ export async function GET() {
 
   const { data: quotes, error: qErr } = await admin
     .from('quotes')
-    .select('id, title, status, items, created_at')
+    .select('id, title, status, items, accepted_total, phase, created_at')
     .eq('user_id', user.id)
     .in('status', ['sent', 'accepted', 'in_progress', 'completed', 'delivered'])
     .order('created_at', { ascending: false });
@@ -36,13 +37,11 @@ export async function GET() {
     id: q.id,
     title: q.title,
     status: q.status,
-    total: Array.isArray(q.items)
-      ? q.items.reduce(
-          (s: number, i: { unitPrice?: number; quantity?: number }) =>
-            s + ((i.unitPrice ?? 0) * (i.quantity ?? 1)),
-          0
-        )
-      : 0,
+    phase: q.phase ?? null, // 계약 이후 진행 단계 (lib/project-phase.ts)
+    // 수락된 견적은 계약 금액, 수락 전은 선택 항목을 뺀 기본 금액
+    total: typeof q.accepted_total === 'number'
+      ? q.accepted_total
+      : computeQuoteAcceptance(Array.isArray(q.items) ? q.items : [], null, [], null).total,
     created_at: q.created_at,
     milestones: (milestones ?? [])
       .filter((m) => m.quote_id === q.id)

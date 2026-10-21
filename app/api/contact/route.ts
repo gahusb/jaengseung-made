@@ -173,7 +173,9 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!emailSent) {
+    // 의뢰가 저장됐으면 관리자 알림 실패와 무관하게 접수 성공 (관리자는 /admin/contacts 에서 확인).
+    // 저장·알림 모두 실패했을 때만 재시도 요청 — 실패 응답 후 재전송이 중복 의뢰를 만들지 않도록.
+    if (!emailSent && !tokenStored) {
       return NextResponse.json(
         { error: '메일 전송에 실패했습니다. 다시 시도해주세요.' },
         { status: 500 }
