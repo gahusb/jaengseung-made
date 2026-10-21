@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css"; // 제목 서체 (design-system/DESIGN.md)
 import "./globals.css";
 import DashboardShell from "./components/DashboardShell";
 

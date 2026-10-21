@@ -51,9 +51,19 @@ admin/services 패널에서 ON/OFF 전환 가능.
 - **커밋 하네스**: `.githooks/pre-commit` → `npm run verify`(typecheck + unit + flow). 완성 조건은 `docs/DEFINITION-OF-DONE.md`
 - **Deployment**: Vercel (NAS self-host 전환 진행 중, 컷오버 전 Vercel 운영)
 
-## 디자인 시스템 (`--jsm-*` 토큰)
+## 디자인 시스템 — 이관 중 (2026-10-22~, 브랜치 `feat/design-system`)
 
-### CSS 변수
+**정본은 `design-system/DESIGN.md`** (원본 레포 `../jsm-design-system`, Gitea `design_system.git`). 네이비 + 황동, 제목 Wanted Sans · 본문 Pretendard (2026-10-20 CEO 결정).
+
+- `design-system/` 은 **복사본 — 직접 수정 금지.** 값을 바꾸려면 원본 레포의 `DESIGN.md` 수정 → `npm run build && npm run verify` → `npm run sync -- ../jaengseung-made` → 이 레포에서 커밋
+- 이관 중이라 `app/globals.css`가 `migrate.css`(Tailwind 기본값을 지우지 않는 판)를 import 한다. 옛 화면은 그대로 보이고, 화면 단위로 옮긴다
+- **새로 만들거나 고치는 화면은 디자인 시스템만 쓴다**: 토큰 클래스 `bg-paper` `text-ink` `border-line` `bg-navy` `text-h2` `font-display` …, 컴포넌트 `.btn .btn-primary` `.badge-warn` `.panel` `.field` `.notice` `.table` `.section-navy` (목록·용도는 `design-system/DESIGN.md`)
+- **래칫**: `npm run design:check`(커밋 하네스에 포함)가 파일별 위반 수가 기준선(`scripts/design-baseline.json`)보다 늘면 커밋을 막는다. 화면을 옮겨 위반이 줄면 `npm run design:baseline`으로 기준선을 낮춰 함께 커밋. 진척은 `npm run design:report`
+- 검사 범위 `app` `components` (제외: `app/demo` 고객 브랜드 견본, `app/api` 화면 밖). 메일 HTML처럼 변수를 못 쓰는 곳은 `ds-allow <규칙id>: 이유` 주석
+- 다 만든 화면은 `design-system/ai-tells.md`로 사람 검수 (가운데 정렬 히어로, 3열 카드 반복, 지어낸 수치 …)
+- **위반 0 → `migrate.css`를 `index.css`로 바꿔 Tailwind 기본값 차단** + 아래 옛 `--jsm-*` 변수·`@theme inline` 제거 → 래칫 대신 `check.mjs` 직접 실행
+
+### 옛 토큰 (`--jsm-*`, 이관 대상 — 새 코드에 쓰지 않음)
 | 토큰 | 값 | 역할 |
 |------|----|------|
 | `--jsm-bg` | `#f8fafc` | 페이지 배경 |
@@ -67,19 +77,19 @@ admin/services 패널에서 ON/OFF 전환 가능.
 
 ### 레이아웃
 - 상단 네비(`TopNav`) + 푸터 포함 `PublicShell` 기업형 레이아웃
-- Pretendard 폰트
+- 제목 Wanted Sans Variable(`wanted-sans`), 본문 Pretendard Variable — `app/layout.tsx`에서 import
 
 ### 금지 가이드레일
 - gradient / blur / 보라(violet/purple) 계열 색상 사용 금지
 - 이모지 사용 금지 (UI 내)
-- `--jsm-*` 토큰 외 임의 색상 변수 추가 금지
+- 디자인 시스템 밖의 값 금지 — hex·`rgb()`·`bg-[#…]` 임의값·Tailwind 기본 팔레트(`slate-*` `blue-*`)·`rounded-2xl`·카드 그림자·`transition-all`. 필요한 값은 원본 `DESIGN.md`에 먼저 추가
 
 ## 파일 구조
 ```
 app/
   layout.tsx                  — 루트 레이아웃 (메타데이터·폰트·GA·PublicShell)
   page.tsx                    — 메인 (웹사이트 제작 쇼룸)
-  globals.css                 — 전역 스타일 + --jsm-* CSS 변수
+  globals.css                 — 전역 스타일 (design-system/migrate.css import + 이관 전 --jsm-* 변수)
   components/                 — 공용 UI (TopNav, PublicShell, OutsourcingRequestForm 등)
     ui-kit/                   — Eyebrow·ArrowRight·SectionHeading·PageHero·BrowserFrame·KOR_* 공용 프리미티브
     showroom/                 — HeroDemoRotator·DemoGallery·PackageCards
@@ -149,6 +159,10 @@ lib/
     prompt.ts                 — AI 해석 프롬프트
   music/
     story-prompt.ts           — 스토리→가사 AI 프롬프트 (시스템 프롬프트·JSON 파싱·검증)
+
+design-system/                — 디자인 시스템 복사본 (jsm-design-system 에서 sync, 직접 수정 금지)
+scripts/
+  design-check.mjs            — 디자인 이관 래칫 (파일별 위반 수 ≤ design-baseline.json)
 ```
 
 ---
@@ -248,7 +262,7 @@ lib/
 - 가격 표기: 일반과세자 · **표시가 = VAT 포함 최종 금액** (`PRICE_TAX_NOTE`, 2026-09-28). 가격 노출 시 "VAT 포함" 병기
 - 자체 통계: 페이지뷰는 `SiteTracker`(PublicShell·demo 레이아웃) → `/api/t`, 전환(다운로드·주문·문의·게시글)은 각 API가 `after(() => recordEvent(...))`로 응답 뒤 기록. 통계 실패가 본 기능을 깨면 안 된다
 - 문의 게시판 권한 판정은 서버(`lib/support/core.ts`)에서만. `support_posts`는 RLS on + 정책 없음 → service role 전용
-- 가드레일 준수: gradient·blur·보라·이모지 금지, `--jsm-*` 토큰만 사용
+- 가드레일 준수: gradient·blur·보라·이모지 금지, 디자인 시스템(`design-system/DESIGN.md`) 토큰·컴포넌트만 사용 — 래칫이 새 위반을 막는다
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시
 - DB 마이그레이션은 클라우드 Supabase + NAS self-host **양쪽** 적용 필수

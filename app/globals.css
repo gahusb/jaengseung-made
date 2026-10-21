@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* 디자인 시스템 (jsm-design-system 에서 sync 한 복사본 — 직접 수정 금지).
+   이관 중이라 Tailwind 기본값을 지우지 않는 migrate.css 를 쓴다. 위반 0 이 되면 index.css 로 바꾼다.
+   아래 옛 --jsm-* · @theme inline 은 이관 대상이다 (같은 이름이면 아래 값이 이긴다). */
+@import "../design-system/migrate.css";
 
 /* ─── CookieRun Font (상업적 이용 가능 라이선스) ─── */
 @font-face {
@@ -72,8 +76,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-secondary: var(--secondary);
+  /* --color-primary 는 디자인 시스템(황동)이 쓴다. 옛 파랑 primary·secondary 유틸은 쓰는 곳이 없어 뺐다 */
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'Pretendard Variable', Pretendard, ui-monospace, monospace;
 }

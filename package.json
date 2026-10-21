@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:flow": "vitest run --project flow",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm test",
+    "verify": "npm run design:check && npm run typecheck && npm test",
+    "design:check": "node scripts/design-check.mjs",
+    "design:baseline": "node scripts/design-check.mjs --update",
+    "design:report": "node design-system/check.mjs app components --ignore app/demo --ignore app/api --report",
     "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "dependencies": {
@@ -32,7 +35,8 @@
     "remark-gfm": "^4.0.0",
     "resend": "^6.9.1",
     "solarlunar": "^2.0.7",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.5.0",
+    "wanted-sans": "^1.0.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
