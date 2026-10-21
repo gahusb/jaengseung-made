@@ -61,6 +61,7 @@ admin/services 패널에서 ON/OFF 전환 가능.
 - **래칫**: `npm run design:check`(커밋 하네스에 포함)가 파일별 위반 수가 기준선(`scripts/design-baseline.json`)보다 늘면 커밋을 막는다. 화면을 옮겨 위반이 줄면 `npm run design:baseline`으로 기준선을 낮춰 함께 커밋. 진척은 `npm run design:report`
 - 검사 범위 `app` `components` (제외: `app/demo` 고객 브랜드 견본, `app/api` 화면 밖). 메일 HTML처럼 변수를 못 쓰는 곳은 `ds-allow <규칙id>: 이유` 주석
 - 다 만든 화면은 `design-system/ai-tells.md`로 사람 검수 (가운데 정렬 히어로, 3열 카드 반복, 지어낸 수치 …)
+- **UI 변경 순서**: claude.ai 디자인 시스템(https://claude.ai/artifact/VwigATW2L2bB9SYnTGN2pF, 비공개 — 토큰·컴포넌트 견본·브랜드 북)을 불러 시안을 먼저 그림 → CEO 확정 → 코드 이관(화면 단위) → `design:baseline` 갱신 커밋. 새 값·새 컴포넌트가 필요하면 원본 `DESIGN.md`부터 고치고 sync 후 claude.ai 디자인 시스템도 맞춘다
 - **위반 0 → `migrate.css`를 `index.css`로 바꿔 Tailwind 기본값 차단** + 아래 옛 `--jsm-*` 변수·`@theme inline` 제거 → 래칫 대신 `check.mjs` 직접 실행
 
 ### 옛 토큰 (`--jsm-*`, 이관 대상 — 새 코드에 쓰지 않음)
