@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient as createSSRClient } from '@supabase/ssr';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getProductById } from '@/lib/supabase/product-files';
+import { getProductById, getUserAccessibleProductIds } from '@/lib/supabase/product-files';
 import { sanitizeStr, checkRateLimit } from '@/lib/security';
 import { sendOrderReceivedEmails } from '@/lib/order-emails';
 import { recordEvent, requestContext } from '@/lib/analytics/events';
@@ -82,6 +82,30 @@ export async function POST(request: Request) {
       console.error('[Orders] music_tracks ownership lookup error:', trackLookupError);
     }
     if (!track) return NextResponse.json({ error: '본인 음악 트랙만 영상화할 수 있습니다' }, { status: 404 });
+  }
+
+  // 3-b) 재구매 방지 — 입금 확인된 제품(상위 tier 로 이미 받을 수 있는 하위 tier 포함)은 다시 주문할 수 없다.
+  //      music_video 는 트랙 단위: 같은 트랙에 결제 완료 주문이 있을 때만 막는다.
+  let alreadyOwned: boolean;
+  try {
+    if (productId === 'music_video') {
+      const { data: paid, error: paidError } = await admin.from('orders').select('id')
+        .eq('user_id', user.id).eq('product_id', productId).eq('status', 'paid')
+        .eq('metadata->>music_track_id', musicTrackId!).limit(1);
+      if (paidError) throw paidError;
+      alreadyOwned = (paid ?? []).length > 0;
+    } else {
+      alreadyOwned = (await getUserAccessibleProductIds(admin, user.id)).includes(productId);
+    }
+  } catch (dbErr) {
+    console.error('[Orders] ownership lookup error:', dbErr);
+    return NextResponse.json({ error: '구매 내역 조회에 실패했습니다' }, { status: 500 });
+  }
+  if (alreadyOwned) {
+    const error = productId === 'music_video'
+      ? '이미 영상화가 완료된 트랙입니다. 마이페이지 → AI 기록에서 확인하실 수 있습니다'
+      : '이미 구매한 제품입니다. 마이페이지 → 내 제품에서 받으실 수 있습니다';
+    return NextResponse.json({ error }, { status: 409 });
   }
 
   // 4) 중복 pending 방지

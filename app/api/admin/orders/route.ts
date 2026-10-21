@@ -109,6 +109,14 @@ export async function PATCH(request: Request) {
 
   const supabase = createAdminClient();
 
+  // music_video 는 입금 확인 = 납품(영상 URL 필수). URL 없이 paid 로 바꾸면 고객에게 영상 없는 '영상 완료'가 노출된다.
+  if (status === 'paid' && !(typeof videoUrl === 'string' && videoUrl.trim())) {
+    const { data: target } = await supabase.from('orders').select('product_id').eq('id', id).maybeSingle();
+    if (target?.product_id === 'music_video') {
+      return NextResponse.json({ error: '영상화 주문은 영상 URL을 입력해 납품 완료로 처리하세요' }, { status: 400 });
+    }
+  }
+
   let order: { id: string; product_id: string | null; user_id: string | null; metadata: Record<string, unknown> | null };
 
   if (status !== undefined) {

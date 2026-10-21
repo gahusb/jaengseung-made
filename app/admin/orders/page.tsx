@@ -105,7 +105,7 @@ export default function AdminOrdersPage() {
       alert('영상 URL을 입력해주세요.');
       return;
     }
-    const ok = confirm('영상 납품을 완료 처리하시겠습니까? 고객에게 다운로드 활성화 메일이 발송됩니다.');
+    const ok = confirm('입금 확인과 함께 영상 납품을 완료 처리하시겠습니까? 고객에게 영상 납품 메일이 발송됩니다.');
     if (!ok) return;
     setUpdating(order.id);
     try {
@@ -278,13 +278,16 @@ export default function AdminOrdersPage() {
                     </span>
                     {order.status === 'pending' && (
                       <>
-                        <button
-                          onClick={() => updateStatus(order.id, 'paid')}
-                          disabled={updating === order.id}
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-green-600/20 text-green-400 border border-green-500/30 hover:bg-green-600/30 transition disabled:opacity-50"
-                        >
-                          {updating === order.id ? '처리중...' : '입금 확인'}
-                        </button>
+                        {/* 영상화 주문은 입금 확인 = 납품 — 아래 '납품 완료'(영상 URL 필수)로만 처리 */}
+                        {order.product_id !== 'music_video' && (
+                          <button
+                            onClick={() => updateStatus(order.id, 'paid')}
+                            disabled={updating === order.id}
+                            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-green-600/20 text-green-400 border border-green-500/30 hover:bg-green-600/30 transition disabled:opacity-50"
+                          >
+                            {updating === order.id ? '처리중...' : '입금 확인'}
+                          </button>
+                        )}
                         <button
                           onClick={() => updateStatus(order.id, 'cancelled')}
                           disabled={updating === order.id}

@@ -1,10 +1,10 @@
 import { Resend } from 'resend';
 import { escapeHtml } from '@/lib/security';
 import type { ProductRow } from '@/lib/supabase/product-files';
+import { BANK_INFO } from '@/lib/bank';
 
 const FROM = '쟁승메이드 <noreply@jaengseung-made.com>';
 const ADMIN_EMAIL = 'bgg8988@gmail.com';
-const BANK_INFO = '케이뱅크 100-116-337157 (예금주: 박재오)';
 
 function resend() {
   return new Resend(process.env.RESEND_API_KEY);
@@ -55,9 +55,22 @@ export async function sendOrderReceivedEmails(opts: {
   });
 }
 
-/** 입금 확인: 고객에게 다운로드 활성화 안내 */
+/** 입금 확인: 고객에게 다운로드 활성화 안내 (music_video 는 납품 시점 — 영상은 마이페이지 AI 기록 탭) */
 export async function sendOrderPaidEmail(opts: { product: ProductRow; customerEmail: string }) {
   const { product, customerEmail } = opts;
+  if (product.id === 'music_video') {
+    await resend().emails.send({
+      from: FROM,
+      to: [customerEmail],
+      subject: `[쟁승메이드] 영상 납품 완료 — ${product.name}`,
+      html: `
+        <h2>영상이 납품되었습니다</h2>
+        <p>입금 확인과 함께 <strong>${product.name}</strong> 작업을 마쳤습니다.</p>
+        <p><a href="https://jaengseung-made.com/mypage?tab=ai">마이페이지 → AI 기록</a>의 음악 카드에서 영상을 재생하고 내려받으실 수 있습니다.</p>
+      `,
+    });
+    return;
+  }
   await resend().emails.send({
     from: FROM,
     to: [customerEmail],
