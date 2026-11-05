@@ -24,7 +24,7 @@ export interface CarePlan {
 }
 
 export const CARE_CHAT_PLANS: CarePlan[] = [
-  { key: 'starter', line: '상담 대행', name: '입문', summary: '카카오 무료 AI 응대를 대신 세팅', monthly: 0, once: 99_000, onceLabel: '세팅비' },
+  { key: 'starter', line: '상담 대행', name: '입문', summary: '카카오 기본 AI 응대(카나나)를 대신 세팅', monthly: 0, once: 99_000, onceLabel: '세팅비' },
   { key: 'operate', line: '상담 대행', name: '운영형', summary: '가게 자료로 답하고 매주 점검·리포트', monthly: 99_000, once: 390_000, onceLabel: '설치비', quota: 1_000 },
   { key: 'connect', line: '상담 대행', name: '연동형', summary: '예약·주문 시스템까지 직접 조회', monthly: 199_000, once: 890_000, onceLabel: '설치비', onceFrom: true, quota: 3_000 },
 ];
