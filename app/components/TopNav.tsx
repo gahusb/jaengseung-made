@@ -7,28 +7,23 @@ import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 
 // 2026-09-28 리뉴얼 v2: 웹사이트 제작이 메인. 사주·타로·음악은 Labs 하나로 묶는다.
+// 2026-11-06: 「소프트웨어」 자리에 「운영 대행」(/care). 메뉴는 디자인 시스템 .nav-glass(반투명 + 블러) — 블러를 쓰는 유일한 곳.
 const LINKS = [
   { href: '/websites', label: '웹사이트 제작' },
-  { href: '/software', label: '소프트웨어' },
+  { href: '/care', label: '운영 대행' },
   { href: '/custom', label: '맞춤 개발' },
   { href: '/labs', label: 'Labs', also: ['/work/saju', '/tarot', '/music'] },
   { href: '/contact', label: '문의하기', also: ['/support'] },
 ];
+
+const LINK_BASE = 'rounded-full px-4 py-2 text-body-sm font-semibold no-underline transition-colors duration-150 ease-standard';
 
 export default function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // Supabase auth state subscription (Sidebar.tsx:93-103 패턴)
   useEffect(() => {
@@ -69,14 +64,6 @@ export default function TopNav() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // 단일 라이트 팔레트 (전 라우트 동일 — 라우트 분기 제거)
-  const ink      = 'var(--jsm-ink)';
-  const inkSoft  = 'var(--jsm-ink-soft)';
-  const surface  = 'var(--jsm-surface)';
-  const line     = 'var(--jsm-line)';
-  const accent   = 'var(--jsm-accent)';
-  const accentBg = 'var(--jsm-accent-soft)';
-
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     const also = LINKS.find((l) => l.href === href)?.also ?? [];
@@ -85,50 +72,22 @@ export default function TopNav() {
 
   return (
     <>
-      <header
-        className="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300"
-        style={{
-          background: scrolled ? 'var(--jsm-surface)' : 'transparent',
-          borderBottom: scrolled
-            ? `1px solid ${line}`
-            : '1px solid transparent',
-          boxShadow: scrolled ? '0 1px 8px rgba(15,23,42,0.06)' : 'none',
-        }}
-      >
-        <nav className="max-w-7xl mx-auto flex w-full items-center justify-between h-16 px-6 lg:px-8">
+      <header className="nav-glass fixed inset-x-0 top-0 z-50 w-full">
+        <nav aria-label="주 메뉴" className="mx-auto flex h-16 w-full max-w-content items-center justify-between px-gutter lg:px-gutter-lg">
           {/* 로고 */}
-          <Link
-            href="/"
-            className="flex items-baseline gap-2"
-            style={{ textDecoration: 'none' }}
-          >
-            <span
-              className="text-xl font-black tracking-tight"
-              style={{ color: ink, letterSpacing: '-0.02em' }}
-            >
-              JSM
-            </span>
-            <span
-              className="hidden sm:inline text-sm font-medium"
-              style={{ color: inkSoft, letterSpacing: '-0.01em' }}
-            >
-              쟁승메이드
-            </span>
+          <Link href="/" className="flex items-baseline gap-2 no-underline">
+            <span className="font-display text-h3 text-ink">JSM</span>
+            <span className="hidden text-body-sm font-semibold text-ink-2 sm:inline">쟁승메이드</span>
           </Link>
 
           {/* 데스크탑 링크 */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden items-center gap-1 md:flex">
             {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
-                className="text-sm font-medium px-4 py-2 rounded-md transition-colors duration-150"
-                style={{
-                  color: isActive(l.href) ? accent : inkSoft,
-                  background: isActive(l.href) ? accentBg : 'transparent',
-                  textDecoration: 'none',
-                  letterSpacing: '-0.01em',
-                }}
+                aria-current={isActive(l.href) ? 'page' : undefined}
+                className={`${LINK_BASE} ${isActive(l.href) ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'}`}
               >
                 {l.label}
               </Link>
@@ -139,52 +98,31 @@ export default function TopNav() {
           <div className="flex items-center gap-2">
             {user ? (
               <>
-                <Link
-                  href="/mypage"
-                  className="hidden sm:inline-block text-sm font-medium px-3 py-2 rounded-md transition-colors duration-150"
-                  style={{ color: inkSoft, textDecoration: 'none', letterSpacing: '-0.01em' }}
-                >
+                <Link href="/mypage" className={`hidden sm:inline-block ${LINK_BASE} text-ink-2 hover:bg-paper-2 hover:text-ink`}>
                   마이페이지
                 </Link>
-                <button
-                  onClick={handleLogout}
-                  className="hidden sm:inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors duration-150"
-                  style={{ color: inkSoft, background: 'transparent', letterSpacing: '-0.01em' }}
-                >
+                <button type="button" onClick={handleLogout} className={`hidden sm:inline-flex ${LINK_BASE} text-ink-2 hover:bg-paper-2 hover:text-ink`}>
                   로그아웃
                 </button>
               </>
             ) : (
-              <Link
-                href="/login"
-                className="hidden sm:inline-block text-sm font-medium px-3 py-2 rounded-md transition-colors duration-150"
-                style={{ color: inkSoft, textDecoration: 'none', letterSpacing: '-0.01em' }}
-              >
+              <Link href="/login" className={`hidden sm:inline-block ${LINK_BASE} text-ink-2 hover:bg-paper-2 hover:text-ink`}>
                 로그인
               </Link>
             )}
-            <Link
-              href="/contact"
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-150 hover:bg-[var(--jsm-accent-hover)]"
-              style={{
-                background: 'var(--jsm-accent)',
-                color: '#ffffff',
-                textDecoration: 'none',
-                letterSpacing: '-0.01em',
-              }}
-            >
+            <Link href="/contact" className="btn btn-primary btn-sm hidden sm:inline-flex">
               무료 견적
             </Link>
 
             {/* 모바일 햄버거 */}
             <button
+              type="button"
               onClick={() => setOpen(true)}
               aria-label="메뉴 열기"
               aria-expanded={open}
-              className="md:hidden p-2 rounded-lg transition-colors duration-150"
-              style={{ color: ink }}
+              className="inline-flex size-11 items-center justify-center rounded-full text-ink transition-colors duration-150 ease-standard hover:bg-paper-2 md:hidden"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
@@ -194,113 +132,65 @@ export default function TopNav() {
 
       {/* 모바일 드로어 */}
       {open && (
-        <div
-          className="fixed inset-0 z-[60] md:hidden"
-          style={{ background: 'rgba(15,23,42,0.4)' }}
-          onClick={() => setOpen(false)}
-        >
+        <div className="fixed inset-0 z-50 bg-ink/40 md:hidden" onClick={() => setOpen(false)}>
           <div
-            className="absolute top-0 right-0 h-full w-72 flex flex-col shadow-xl"
-            style={{ background: surface }}
+            className="absolute right-0 top-0 flex h-full w-72 flex-col bg-surface shadow-overlay"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="메뉴"
           >
-            {/* 드로어 헤더 */}
-            <div
-              className="flex items-center justify-between px-6 h-16 border-b"
-              style={{ borderColor: line }}
-            >
+            <div className="flex h-16 items-center justify-between border-b border-line px-6">
               <div className="flex items-baseline gap-2">
-                <span
-                  className="text-lg font-black tracking-tight"
-                  style={{ color: ink, letterSpacing: '-0.02em' }}
-                >
-                  JSM
-                </span>
-                <span
-                  className="text-xs font-medium"
-                  style={{ color: inkSoft }}
-                >
-                  쟁승메이드
-                </span>
+                <span className="font-display text-h3 text-ink">JSM</span>
+                <span className="text-caption font-semibold text-ink-2">쟁승메이드</span>
               </div>
               <button
+                type="button"
                 onClick={() => setOpen(false)}
                 aria-label="메뉴 닫기"
-                className="p-2 rounded-lg transition-colors duration-150"
-                style={{ color: inkSoft }}
+                className="inline-flex size-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 ease-standard hover:bg-paper-2"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            {/* 드로어 링크 */}
-            <div className="flex-1 flex flex-col px-4 pt-4 gap-1">
+            <div className="flex flex-1 flex-col gap-1 px-4 pt-4">
               {LINKS.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="text-base font-semibold px-3 py-3 rounded-lg transition-colors duration-150"
-                  style={{
-                    color: isActive(l.href) ? accent : ink,
-                    background: isActive(l.href) ? accentBg : 'transparent',
-                    textDecoration: 'none',
-                    letterSpacing: '-0.01em',
-                  }}
+                  aria-current={isActive(l.href) ? 'page' : undefined}
+                  className={`rounded-md px-3 py-3 text-title no-underline transition-colors duration-150 ease-standard ${
+                    isActive(l.href) ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'
+                  }`}
                 >
                   {l.label}
                 </Link>
               ))}
 
-              <div
-                className="my-4 border-t"
-                style={{ borderColor: line }}
-              />
+              <div className="my-4 border-t border-line" />
 
               {user ? (
                 <>
-                  <Link
-                    href="/mypage"
-                    className="text-sm font-medium px-3 py-3 rounded-lg transition-colors duration-150"
-                    style={{ color: inkSoft, textDecoration: 'none', letterSpacing: '-0.01em' }}
-                  >
+                  <Link href="/mypage" className="rounded-md px-3 py-3 text-body-sm font-semibold text-ink-2 no-underline hover:bg-paper-2">
                     마이페이지
                   </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="text-left text-sm font-medium px-3 py-3 rounded-lg transition-colors duration-150"
-                    style={{ color: inkSoft, background: 'transparent', letterSpacing: '-0.01em' }}
-                  >
+                  <button type="button" onClick={handleLogout} className="rounded-md px-3 py-3 text-left text-body-sm font-semibold text-ink-2 hover:bg-paper-2">
                     로그아웃
                   </button>
                 </>
               ) : (
-                <Link
-                  href="/login"
-                  className="text-sm font-medium px-3 py-3 rounded-lg transition-colors duration-150"
-                  style={{ color: inkSoft, textDecoration: 'none', letterSpacing: '-0.01em' }}
-                >
+                <Link href="/login" className="rounded-md px-3 py-3 text-body-sm font-semibold text-ink-2 no-underline hover:bg-paper-2">
                   로그인
                 </Link>
               )}
             </div>
 
-            {/* 드로어 하단 CTA */}
             <div className="px-4 pb-6">
-              <Link
-                href="/contact"
-                className="flex items-center justify-center w-full py-3 rounded-lg text-sm font-semibold transition-colors duration-150"
-                style={{
-                  background: 'var(--jsm-accent)',
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  letterSpacing: '-0.01em',
-                }}
-              >
+              <Link href="/contact" className="btn btn-primary w-full">
                 무료 견적 받기
               </Link>
             </div>

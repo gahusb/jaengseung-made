@@ -2,7 +2,7 @@
 
 이 폴더는 `jsm-design-system` 레포에서 `npm run sync`로 복사됐다. 값을 바꾸려면 **원본 레포의 DESIGN.md**를 고치고 다시 복사한다.
 
-- 원본 커밋: `7a47639` · 복사일: 2026-10-21
+- 원본 커밋: `e959b12` · 복사일: 2026-11-06
 - 정본 규칙: [DESIGN.md](./DESIGN.md) · 다 만든 뒤 검수: [ai-tells.md](./ai-tells.md)
 
 ## 쓰는 법

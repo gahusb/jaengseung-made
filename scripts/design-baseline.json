@@ -1,5 +1,5 @@
 {
-  "total": 4446,
+  "total": 4413,
   "files": {
     "app/admin/analytics/page.tsx": 72,
     "app/admin/components/AdminShell.tsx": 13,
@@ -26,12 +26,10 @@
     "app/components/mock/MockWindow.tsx": 16,
     "app/components/mock/screens.tsx": 35,
     "app/components/OutsourcingRequestForm.tsx": 72,
-    "app/components/PublicShell.tsx": 16,
     "app/components/showroom/DemoGallery.tsx": 24,
     "app/components/showroom/HeroDemoRotator.tsx": 9,
     "app/components/showroom/PackageCards.tsx": 30,
     "app/components/TelegramGuideModal.tsx": 125,
-    "app/components/TopNav.tsx": 17,
     "app/components/ui-kit/index.tsx": 37,
     "app/contact/page.tsx": 20,
     "app/custom/page.tsx": 99,

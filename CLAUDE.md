@@ -18,7 +18,8 @@
 | `/websites` | **메인 상품** — 웹사이트 제작 패키지 5종 · 비교표 · 업종별 예시 갤러리 |
 | `/websites/[slug]` | 패키지 상세 (express·landing·brand·commerce·webapp) — 포함/미포함 · 예시 · 일정 · FAQ |
 | `/demo/[slug]` | 예시 사이트 8종 (셸 없음·noindex·하단 "이 디자인으로 견적" CTA) |
-| `/software` | 완성 소프트웨어 목록 — 계좌이체 구매 (구 `/products`, 308) |
+| `/care` | **운영 대행** — 상담 대행(카톡·홈페이지 AI 상담) + 콘텐츠 대행(카드뉴스·쇼츠). 첫 화면 구성 찾기 → `/contact?package=care&plan=…` 프리필. 가격 단일 소스 `lib/care-plans.ts` (2026-11-06, 금액은 HR 가안). 상담 서버는 별도 레포 `../care-bot` |
+| `/software` | 완성 소프트웨어 목록 — 계좌이체 구매 (구 `/products`, 308). 상단 메뉴에서는 빠지고 푸터에만 |
 | `/software/[id]` | 제품 상세 — 구매 신청·결제 안내 (구 `/products/[id]`, 308) |
 | `/custom` | 맞춤 개발 — 자동화·봇·API 의뢰 · 프로세스 · FAQ (구 `/outsourcing`, 308) |
 | `/contact` | 문의 허브 — 견적 폼(`?package=&demo=` 프리필) · 카카오 · 이메일 |
@@ -53,7 +54,7 @@ admin/services 패널에서 ON/OFF 전환 가능.
 
 ## 디자인 시스템 — 이관 중 (2026-10-22~, 브랜치 `feat/design-system`)
 
-**정본은 `design-system/DESIGN.md`** (원본 레포 `../jsm-design-system`, Gitea `design_system.git`). 네이비 + 황동, 제목 Wanted Sans · 본문 Pretendard (2026-10-20 CEO 결정).
+**정본은 `design-system/DESIGN.md`** (원본 레포 `../jsm-design-system`, Gitea `design_system.git`). 네이비 + 황동, 제목 Wanted Sans · 본문 Pretendard (2026-10-20 CEO 결정). 2026-11-06 CEO: 바탕을 아이보리 → 남색 기운 중립 흰색으로, 알약 버튼·누름 반응·반투명 상단 메뉴(`.nav-glass`)·은은한 그라데이션 면(`.section-fade`)·등장 연출(`.reveal`) 허용. 상단 메뉴(TopNav)·푸터(PublicShell)는 이관 완료.
 
 - `design-system/` 은 **복사본 — 직접 수정 금지.** 값을 바꾸려면 원본 레포의 `DESIGN.md` 수정 → `npm run build && npm run verify` → `npm run sync -- ../jaengseung-made` → 이 레포에서 커밋
 - 이관 중이라 `app/globals.css`가 `migrate.css`(Tailwind 기본값을 지우지 않는 판)를 import 한다. 옛 화면은 그대로 보이고, 화면 단위로 옮긴다
@@ -96,7 +97,8 @@ app/
     showroom/                 — HeroDemoRotator·DemoGallery·PackageCards
   websites/                   — 웹사이트 제작 패키지 (메인 상품) + [slug] 상세
   demo/[slug]/                — 예시 사이트 8종 + DemoCta(하단 견적 CTA)
-  contact/page.tsx            — 문의 허브 (견적 폼 프리필)
+  care/                       — 운영 대행 (page · CareFinder 구성 찾기 · RevealRoot 등장 연출). 이미지 public/care/
+  contact/page.tsx            — 문의 허브 (견적 폼 프리필 — 웹사이트 패키지 · 운영 대행 plan)
   labs/page.tsx               — Labs 허브 (사주·타로·음악)
   support/                    — 문의 게시판 (목록·글쓰기·상세 + 비밀번호 확인/삭제)
   custom/page.tsx             — 맞춤 개발 (구 outsourcing)
@@ -134,6 +136,7 @@ app/
 
 lib/
   website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만, 표시가 = VAT 포함)
+  care-plans.ts               — 운영 대행 상품·계약 조건·구성 추천 단일 소스 (가격 변경은 여기만)
   support/                    — 문의 게시판: constants(클라이언트 안전) · core(scrypt 해시·HMAC 열람토큰·권한·마스킹·검증) · server(열람자 판정·조회) · emails
   analytics/                  — 자체 통계: core(경로 정제·봇 판별·비콘 검증) · events(recordEvent — site_events 기록, 실패해도 무시)
   admin-stats/aggregate.ts    — 관리자 대시보드 집계(KST 일별 버킷·순방문자·기간/비교구간·견적 금액) 순수 함수

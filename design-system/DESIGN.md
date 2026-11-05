@@ -1,20 +1,20 @@
 ---
 version: alpha
 name: 쟁승메이드 (Jaengseung Made)
-description: 정돈된 쇼룸 — 따뜻한 종이 바탕에 짙은 남색 잉크, navy 면으로 리듬을 만들고 황동 한 색으로만 행동을 가리킨다.
+description: 정돈된 쇼룸 — 남색 기운이 살짝 도는 맑은 흰 바탕에 짙은 남색 잉크, navy 면으로 리듬을 만들고 황동 한 색으로만 행동을 가리킨다.
 colors:
-  paper: "oklch(97.6% 0.008 85)"
-  paper-2: "oklch(95.2% 0.011 85)"
-  surface: "oklch(99.2% 0.004 85)"
-  line: "oklch(89% 0.012 85)"
+  paper: "oklch(98.3% 0.003 255)"
+  paper-2: "oklch(96% 0.006 255)"
+  surface: "oklch(99.6% 0.001 255)"
+  line: "oklch(90.5% 0.008 255)"
   line-strong: "oklch(62% 0.018 255)"
   ink: "oklch(22% 0.035 255)"
   ink-2: "oklch(40% 0.03 255)"
   ink-3: "oklch(50% 0.022 255)"
   navy: "oklch(27% 0.055 255)"
   navy-2: "oklch(32% 0.055 255)"
-  on-navy: "oklch(96% 0.008 85)"
-  on-navy-2: "oklch(80% 0.02 255)"
+  on-navy: "oklch(97% 0.004 255)"
+  on-navy-2: "oklch(83% 0.04 255)"
   line-on-navy: "oklch(40% 0.045 255)"
   primary: "oklch(74% 0.115 78)"
   primary-hover: "oklch(69% 0.12 76)"
@@ -111,14 +111,16 @@ elevation:
   overlay: "0 12px 32px -8px oklch(22% 0.035 255 / 0.18), 0 2px 6px oklch(22% 0.035 255 / 0.08)"
 motion:
   ease-standard: "cubic-bezier(0.2, 0, 0, 1)"
+  ease-out-expo: "cubic-bezier(0.16, 1, 0.3, 1)"
   duration-fast: 120ms
   duration-base: 200ms
+  duration-slow: 700ms
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     height: 44px
     padding: 20px
   button-primary-hover:
@@ -128,9 +130,16 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     height: 44px
     padding: 20px
+  button-large:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.full}"
+    height: 52px
+    padding: 28px
   button-secondary-hover:
     backgroundColor: "{colors.paper-2}"
     textColor: "{colors.ink}"
@@ -220,8 +229,8 @@ components:
 
 **정돈된 쇼룸.** 쟁승메이드는 웹사이트와 소프트웨어를 만들어 파는 1인 제품 스튜디오다. 화면의 주인공은 장식이 아니라 **실제로 만든 결과물**(데모 스크린샷·동작하는 화면)이다. 시스템은 그 결과물이 돋보이도록 물러서 있는다.
 
-- **바탕은 따뜻한 종이, 글자는 짙은 남색 잉크.** 순백(`#fff`)과 순흑(`#000`)을 쓰지 않는다. 종이 계열은 따뜻한 쪽(hue 85), 잉크 계열은 남색 쪽(hue 255)으로 기운다.
-- **navy 면이 리듬을 만든다.** 섹션 사이의 변화는 그라데이션이 아니라 `paper → paper-2 → navy` 면 전환과 1px 선으로 만든다.
+- **바탕은 남색 기운이 살짝 도는 맑은 흰색, 글자는 짙은 남색 잉크.** 순백(`#fff`)과 순흑(`#000`)을 쓰지 않는다. 바탕·잉크 모두 남색 쪽(hue 255)으로 기운다. 2026-11-06 따뜻한 종이색(hue 85)에서 바꿨다 — 아이보리·크림 바탕은 AI가 습관처럼 고르는 "무난한" 바탕이라 오히려 템플릿 티가 났다.
+- **navy 면이 리듬을 만든다.** 섹션 사이의 변화는 `paper → paper-2 → navy` 면 전환과 1px 선으로 만든다. 히어로처럼 큰 면에 한해 같은 계열 두 토큰 사이의 은은한 세로 그라데이션(`.section-fade`, `.section-navy-fade`)을 쓴다.
 - **행동은 황동 한 색.** `primary`(황동)는 "여기를 누르세요"에만 쓴다. 한 화면에서 황동이 차지하는 면적은 5%를 넘지 않는다.
 - **깊이는 선과 면으로.** 그림자는 화면 위에 떠 있는 것(모달·드롭다운·팝오버)에만 쓴다. 카드는 그림자 대신 1px 테두리를 쓴다.
 - **지어낸 숫자를 쓰지 않는다.** 수치는 출처가 있는 것만 쓴다.
@@ -244,7 +253,7 @@ components:
 | | `ink-3` | 메타 정보, 도움말, placeholder | 본문 단락 |
 | navy | `navy` | 강조 섹션 면, 최종 CTA 띠 | 글자 색 |
 | | `navy-2` | navy 위에 올라간 패널 | — |
-| | `on-navy` / `on-navy-2` | navy 위 본문 / 보조 글자 | 밝은 바탕 위 |
+| | `on-navy` / `on-navy-2` | navy 위 본문 / 보조 글자. 보조 글자는 회색이 아니라 남색 계열로 물들인다(회색은 색 바탕 위에서 바래 보인다) | 밝은 바탕 위 |
 | | `line-on-navy` | navy 위 선·테두리 | — |
 | 황동 | `primary` | 주 버튼 채움, navy 위 강조 글자 | **밝은 바탕 위 글자**(2.2:1이라 읽히지 않는다) |
 | | `primary-hover` | 주 버튼 hover·눌림 | — |
@@ -282,7 +291,7 @@ components:
 
 | 토큰 | 크기 / 행간 / 굵기 | 쓰는 곳 |
 |---|---|---|
-| `display` | 52 / 1.12 / 700 | 홈 히어로 헤드라인 **하나만** (모바일은 `text-h1`) |
+| `display` | 52 / 1.12 / 700 | 홈·상품 소개 페이지의 히어로 헤드라인 **하나만** (모바일은 `text-h1`) |
 | `h1` | 40 / 1.18 / 700 | 페이지 제목 |
 | `h2` | 30 / 1.25 / 700 | 섹션 제목 |
 | `h3` | 22 / 1.35 / 600 | 하위 제목 |
@@ -307,7 +316,7 @@ components:
 - **본문 폭** `max-w-content`(1200px), 좌우 여백 `px-gutter`(16px) → `lg:px-gutter-lg`(32px). `.page` 클래스가 이 둘을 묶는다.
 - **섹션 간격** `py-section-sm`(64px) → `lg:py-section`(96px). `.section` 클래스가 묶는다.
 - **섹션 구분은 면이나 선으로 한다.** 여백만으로 나누지 않는다. `paper` → `paper-2`(`.section-sunk`) → `navy`(`.section-navy`) 중 하나로 바꾸거나 1px `line`을 둔다.
-- **히어로를 전부 가운데 정렬하지 않는다.** 제목·리드·버튼을 왼쪽 정렬하고, 오른쪽에 실제 결과물을 둔다. 첫 화면(1280×800)에 제목·리드·주 버튼이 스크롤 없이 보여야 한다.
+- **히어로를 전부 가운데 정렬하지 않는다.** 제목·리드·버튼을 왼쪽 정렬하고, 오른쪽에 실제 결과물이나 바로 써 보는 기능(가격 계산 등)을 둔다. 첫 화면(1280×800)에 제목·리드·주 버튼이 스크롤 없이 보여야 한다.
 - **같은 크기 카드 3열 반복을 기본값으로 쓰지 않는다.** 목록은 표, 번호 목록, 크기가 다른 2열, 가로 스크롤 중에서 내용에 맞게 고른다.
 - 브레이크포인트는 Tailwind 기본값(`sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280)을 쓴다. 320~1920px 어디에서도 가로 스크롤이 생기면 안 된다(`html, body { overflow-x: clip }`).
 
@@ -321,7 +330,8 @@ components:
 | 떠 있음 | `shadow-overlay` | 모달, 드롭다운, 팝오버, 토스트 **에만** |
 
 - 카드에 그림자를 주지 않는다. hover 때 카드가 떠오르는 효과(그림자 커짐·`translate-y`·`scale`)를 쓰지 않는다. hover는 테두리 색 변화(`line` → `ink-3`)로 표시한다.
-- 블러(`backdrop-blur`)와 유리 효과는 쓰지 않는다. 테마에서 지워 두었다.
+- 블러는 상단 메뉴(`.nav-glass`)에만 쓴다 — 스크롤하면 뒤 내용이 살짝 비치는 반투명 면이다. 그 밖의 유리 효과는 쓰지 않는다. Tailwind `backdrop-blur-*` 클래스는 테마에서 지워 두었다.
+- 움직임은 한 화면에 **한두 번의 연출**만 둔다. 첫 화면 등장과 실제 결과물이 나타나는 순간 정도다. 모든 섹션에 같은 등장 효과를 붙이지 않는다. 곡선은 `ease-out-expo`(빠르게 출발해 부드럽게 멈춤), 길이는 `duration-slow`(700ms), 튀는 곡선은 쓰지 않는다.
 
 ## Shapes
 
@@ -331,9 +341,9 @@ components:
 | `rounded-sm` | 4px | 배지, 태그, 링크 포커스 |
 | `rounded-md` | 6px | 버튼, 입력칸, 안내 박스 |
 | `rounded-lg` | 10px | 패널, 이미지·스크린샷, 모달 |
-| `rounded-full` | 9999px | 상태 점, 아바타 **만** |
+| `rounded-full` | 9999px | 버튼(알약), 상태 점, 아바타 |
 
-- `rounded-xl` 이상은 테마에 없다. 알약(pill) 모양 버튼을 쓰지 않는다.
+- `rounded-xl` 이상은 테마에 없다. 버튼은 알약 모양이다(2026-11-06). 입력칸·패널·이미지는 알약으로 만들지 않는다.
 - 한 화면 안에서 같은 종류의 요소는 같은 모서리를 쓴다(카드 8px과 16px이 섞이지 않게).
 
 ## Components
@@ -342,16 +352,21 @@ components:
 
 | 클래스 | 설명 |
 |---|---|
-| `.btn .btn-primary` | 황동 채움 + 잉크 글자. **한 화면 구역에 하나.** 높이 44px |
+| `.btn .btn-primary` | 황동 채움 + 잉크 글자, 알약 모양. **한 화면 구역에 하나.** 높이 44px. 누르는 순간 0.98배로 줄었다 돌아온다(hover 확대는 쓰지 않는다) |
 | `.btn .btn-secondary` | surface + `line-strong` 테두리. navy 구역 안에서는 투명 + `line-on-navy` |
 | `.btn-sm` | 높이 36px. 관리자·표 안 버튼 |
+| `.btn-lg` | 높이 52px, 본문 크기 글자. 히어로와 마지막 행동 띠의 주 버튼 |
 | `.link` | 본문 링크. 황동 밑줄 2px, hover 시 밑줄이 글자색으로 바뀐다 |
+| `.link-more` | "더 알아보기 ›" 텍스트 링크. hover 때 화살표만 오른쪽으로 2px 움직인다 |
+| `.nav-glass` | 상단 메뉴의 반투명 면 + 블러. **블러를 쓰는 유일한 곳** |
+| `.section-fade` · `.section-navy-fade` | 큰 면의 은은한 세로 그라데이션(paper→paper-2, navy-2→navy). 같은 계열 두 토큰 사이만 |
+| `.reveal` | 등장 연출. 기본은 보이는 상태이고, 스크립트가 준비되면(`.reveal-ready`) 아래에서 떠오른다. 움직임 줄이기 설정이면 움직이지 않는다 |
 | `.field` `.field-label` `.input` `.field-help` `.field-error` | 입력 묶음. 도움말 자리는 비어 있어도 한 줄을 차지한다(오류가 나타나도 화면이 밀리지 않게) |
 | `.badge` + `-success` `-warn` `-danger` | 상태 배지. 매핑은 「Colors」 표를 따른다 |
 | `.panel` | surface + 1px `line` + `rounded-lg`. 링크 패널은 hover 시 테두리만 바뀐다 |
 | `.table` (+ `.table-scroll`) | 숫자는 tabular-nums, `.num` 칸은 오른쪽 정렬. 좁은 화면에서는 `.table-scroll`로 감싼다 |
 | `.notice` + `-warn` `-danger` | 안내 박스. **두꺼운 왼쪽 색띠를 쓰지 않는다** |
-| `.hl` / `mark` | 형광펜. **이 시스템에서 허용된 유일한 그라데이션**이다 |
+| `.hl` / `mark` | 형광펜. 장식 그라데이션은 이것과 `.section-fade` 계열뿐이다 |
 | `.page` `.section` `.section-sunk` `.section-navy` | 페이지 틀과 섹션 면 |
 
 **버튼 문구**
@@ -366,12 +381,12 @@ components:
 | Do | Don't |
 |---|---|
 | 토큰 클래스를 쓴다: `bg-paper` `text-ink` `border-line` | 값을 직접 쓴다: `#1d4ed8`, `rgb()`, `bg-[#…]` `[hex-color]` `[color-function]` `[arbitrary-value]` |
-| 면 전환과 1px 선으로 구역을 나눈다 | 그라데이션 배경·글자 `[gradient]` `[text-clip]` |
-| 깊이는 테두리, 떠 있는 것만 `shadow-overlay` | 카드 그림자 `shadow-lg`, 블러 `[off-scale-shadow]` `[blur]` |
-| 바뀌는 속성만 전환한다: `transition-colors` | `transition-all`, hover 확대 `[transition-all]` `[hover-scale]` |
+| 면 전환과 1px 선으로 구역을 나눈다. 큰 면은 `.section-fade` | 직접 쓴 그라데이션 배경·글자 `[gradient]` `[text-clip]` |
+| 깊이는 테두리, 떠 있는 것만 `shadow-overlay`. 블러는 `.nav-glass` 만 | 카드 그림자 `shadow-lg`, 그 밖의 블러 `[off-scale-shadow]` `[blur]` |
+| 바뀌는 속성만 전환한다: `transition-colors`. 누를 때 줄어드는 것(`.btn:active`)은 허용 | `transition-all`, hover 확대 `[transition-all]` `[hover-scale]` |
 | 상태를 글자와 배지로 보여 준다 | 이모지 아이콘 ✨🚀, 튀는 애니메이션 `[emoji]` `[bouncy-animation]` |
 | 이 시스템의 색 이름만 쓴다 | Tailwind 기본 팔레트 `text-slate-600` `bg-white` `[default-palette]` |
-| 모서리는 `sm·md·lg` | `rounded-2xl`, 알약 버튼 `[off-scale-radius]` |
+| 모서리는 `sm·md·lg`, 버튼만 `full` | `rounded-2xl`, 알약 입력칸·패널 `[off-scale-radius]` |
 | 제목은 로마체 | 제목 이탤릭, 영문 대문자 라벨 `[italic-heading]` `[uppercase-label]` |
 | 이관이 끝난 토큰 이름을 쓴다 | 옛 토큰 `var(--jsm-…)` `var(--kx-…)` `[legacy-token]` |
 | 출처 있는 수치만 쓴다 | 지어낸 "1,000+ 고객", "만족도 99%" (사람 검수) |
@@ -405,3 +420,4 @@ components:
   - newvibot 「AI 프론트엔드 디자인 시스템」의 원칙 *"새 화면은 디자인 시스템에 있는 것만 쓴다. 없으면 디자인 시스템에 먼저 추가한다"*와 "권하지 않고 **쓸 수 없게** 막는다"는 방식
 - **값**은 전부 자체로 정했다. 어떤 브랜드의 DESIGN.md도 복사하지 않았다.
 - **결정**: 2026-10-20 박재오가 정했다. 색은 네이비 + 황동(9/28 "정돈된 쇼룸·navy 면" 계승, 파란 액센트 폐기), 서체는 제목 Wanted Sans + 본문 Pretendard.
+- **결정**: 2026-11-06 박재오가 바꿨다. 바탕을 따뜻한 아이보리에서 남색 기운의 중립 흰색으로, 그리고 고급스러운 동작을 위해 알약 버튼·반투명 상단 메뉴·누를 때 줄어드는 버튼·은은한 그라데이션 면을 허용했다. 계기는 Impeccable(pbakaus/impeccable, Apache-2.0) 검출기의 `cream-palette` 지적과 "글자와 아이보리 배경뿐이라 한눈에 안 들어온다"는 피드백이다.

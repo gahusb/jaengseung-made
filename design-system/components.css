@@ -36,6 +36,50 @@
     color: var(--color-on-navy);
   }
 
+  /* 큰 면의 은은한 세로 그라데이션 — 같은 계열 두 토큰 사이만 (2026-11-06) */
+  .section-fade {
+    /* ds-allow gradient: 큰 면의 은은한 면 변화 — paper→paper-2 만 (DESIGN.md Components) */
+    background-image: linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-2) 100%);
+  }
+
+  .section-navy-fade {
+    /* ds-allow gradient: navy 큰 면의 깊이 — navy-2→navy 만 (DESIGN.md Components) */
+    background-image: linear-gradient(180deg, var(--color-navy-2) 0%, var(--color-navy) 70%);
+  }
+
+  /* ── 상단 메뉴 반투명 면 — 블러를 쓰는 유일한 곳 (2026-11-06) ── */
+  .nav-glass {
+    background-color: color-mix(in oklch, var(--color-paper) 78%, transparent);
+    border-bottom: 1px solid color-mix(in oklch, var(--color-line) 70%, transparent);
+    /* ds-allow blur: 상단 메뉴 반투명 — DESIGN.md Elevation, 블러는 여기만 */
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); /* ds-allow blur: 사파리 접두 */
+  }
+
+  /* ds-allow blur: 블러를 못 쓰는 브라우저는 불투명 면으로 */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .nav-glass {
+      background-color: var(--color-paper);
+    }
+  }
+
+  /* ── 등장 연출 — 기본은 보이는 상태. 스크립트가 .reveal-ready 를 붙여야만 숨었다가 떠오른다 ── */
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal-ready .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition-property: opacity, transform;
+      transition-duration: var(--duration-slow);
+      transition-timing-function: var(--ease-out-expo);
+      transition-delay: calc(var(--reveal-order, 0) * 90ms);
+    }
+
+    .reveal-ready .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   /* ── 버튼 ──────────────────────────────────────────────── */
   .btn {
     display: inline-flex;
@@ -45,7 +89,7 @@
     height: 44px;
     padding-inline: 20px;
     border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full); /* 알약 — 2026-11-06 */
     font-family: var(--font-body);
     font-size: var(--text-label);
     font-weight: var(--text-label--font-weight);
@@ -54,7 +98,7 @@
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
-    transition-property: background-color, border-color, color;
+    transition-property: background-color, border-color, color, transform;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-standard);
   }
@@ -62,6 +106,11 @@
   .btn:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* 누르는 순간만 살짝 줄어든다 — hover 확대는 쓰지 않는다 */
+  .btn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.98);
   }
 
   .btn:disabled,
@@ -73,6 +122,12 @@
   .btn-sm {
     height: 36px;
     padding-inline: 14px;
+  }
+
+  .btn-lg {
+    height: 52px;
+    padding-inline: 28px;
+    font-size: var(--text-body);
   }
 
   .btn-primary {
@@ -145,6 +200,61 @@
 
   .section-navy .link:active {
     color: var(--color-on-navy-2);
+  }
+
+  /* "더 알아보기 ›" — 화살표 SVG 는 마크업에 둔다(유니코드 기호를 아이콘으로 쓰지 않는다) */
+  .link-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-ink);
+    font-size: var(--text-label);
+    font-weight: var(--text-label--font-weight);
+    letter-spacing: var(--text-label--letter-spacing);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    transition-property: text-decoration-color, color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .link-more svg {
+    flex: none;
+    transition-property: transform;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out-expo);
+  }
+
+  .link-more:hover {
+    text-decoration-color: var(--color-primary);
+  }
+
+  .link-more:hover svg {
+    transform: translateX(2px);
+  }
+
+  .link-more:active {
+    color: var(--color-ink-2);
+  }
+
+  .link-more:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  .section-navy .link-more {
+    color: var(--color-primary);
+  }
+
+  .section-navy .link-more:hover {
+    text-decoration-color: var(--color-primary);
+  }
+
+  .section-navy .link-more:active {
+    color: var(--color-on-navy);
   }
 
   /* ── 입력 ──────────────────────────────────────────────── */
@@ -366,7 +476,7 @@
   .hl,
   mark {
     color: inherit;
-    /* ds-allow gradient: 형광펜 띠 — 이 시스템에서 허용된 유일한 그라데이션 */
+    /* ds-allow gradient: 형광펜 띠 — 장식 그라데이션은 이것과 .section-fade 계열뿐 */
     background: linear-gradient(180deg, transparent 58%, var(--color-primary-soft) 58%, var(--color-primary-soft) 92%, transparent 92%);
   }
 }

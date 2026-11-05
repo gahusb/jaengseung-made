@@ -11,6 +11,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: '서비스',
     links: [
       { href: '/websites', label: '웹사이트 제작' },
+      { href: '/care', label: '운영 대행' },
       { href: '/software', label: '소프트웨어' },
       { href: '/custom', label: '맞춤 개발' },
       { href: '/labs', label: 'Labs' },
@@ -27,7 +28,7 @@ const FOOTER_GROUPS: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    title: 'Legal',
+    title: '약관',
     links: [
       { href: '/legal/terms', label: '이용약관' },
       { href: '/legal/privacy', label: '개인정보처리방침' },
@@ -40,37 +41,20 @@ export default function PublicShell({ children }: { children: React.ReactNode })
   return (
     <>
       <TopNav />
-      <main
-        className="min-h-screen pt-16"
-        style={{
-          background: 'var(--jsm-bg)',
-          color: 'var(--jsm-ink)',
-        }}
-      >
+      <main className="min-h-screen bg-paper pt-16 text-ink">
         {children}
-        <footer
-          className="text-white/70 px-6 lg:px-12 py-14 text-sm"
-          style={{ background: 'var(--jsm-navy)' }}
-        >
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-12 md:gap-8">
+        <footer className="section-navy px-gutter py-14 text-body-sm lg:px-gutter-lg">
+          <div className="mx-auto max-w-content">
+            <div className="flex flex-col gap-12 md:flex-row md:items-start md:justify-between md:gap-8">
               {/* 좌 — JSM + 연락처 */}
               <div>
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span
-                    className="font-black text-2xl text-white"
-                    style={{ letterSpacing: '-0.02em' }}
-                  >
-                    JSM
-                  </span>
-                  <span className="text-sm text-white/50" style={{ letterSpacing: '-0.01em' }}>
-                    쟁승메이드
-                  </span>
+                <div className="mb-4 flex items-baseline gap-2">
+                  <span className="font-display text-h3 text-on-navy">JSM</span>
+                  <span className="text-body-sm text-on-navy-2">쟁승메이드</span>
                 </div>
                 <a
                   href="mailto:bgg8988@gmail.com"
-                  className="flex items-center gap-2 text-white/50 hover:text-white transition-colors duration-150 text-sm"
-                  style={{ letterSpacing: '-0.01em' }}
+                  className="flex items-center gap-2 text-body-sm text-on-navy-2 no-underline transition-colors duration-150 ease-standard hover:text-on-navy"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -80,16 +64,11 @@ export default function PublicShell({ children }: { children: React.ReactNode })
                 </a>
               </div>
 
-              {/* 우 — Link groups */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-10">
+              {/* 우 — 링크 묶음 */}
+              <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
                 {FOOTER_GROUPS.map((g) => (
                   <div key={g.title}>
-                    <p
-                      className="text-[11px] tracking-widest uppercase text-white/40 mb-4 font-medium"
-                      style={{ fontFamily: 'monospace' }}
-                    >
-                      {g.title}
-                    </p>
+                    <p className="mb-4 text-caption font-semibold text-on-navy-2">{g.title}</p>
                     <ul className="space-y-2.5">
                       {g.links.map((l) => (
                         <li key={l.href}>
@@ -98,17 +77,12 @@ export default function PublicShell({ children }: { children: React.ReactNode })
                               href={l.href}
                               target={l.href.startsWith('http') ? '_blank' : undefined}
                               rel={l.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                              className="hover:text-white transition-colors duration-150"
-                              style={{ letterSpacing: '-0.01em' }}
+                              className="text-on-navy no-underline transition-colors duration-150 ease-standard hover:text-primary"
                             >
                               {l.label}
                             </a>
                           ) : (
-                            <Link
-                              href={l.href}
-                              className="hover:text-white transition-colors duration-150"
-                              style={{ letterSpacing: '-0.01em' }}
-                            >
+                            <Link href={l.href} className="text-on-navy no-underline transition-colors duration-150 ease-standard hover:text-primary">
                               {l.label}
                             </Link>
                           )}
@@ -120,17 +94,14 @@ export default function PublicShell({ children }: { children: React.ReactNode })
               </div>
             </div>
 
-            <div
-              className="mt-12 pt-6 border-t flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/40 leading-relaxed"
-              style={{ borderColor: 'rgba(255,255,255,0.08)' }}
-            >
+            <div className="mt-12 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-on-navy pt-6 text-caption text-on-navy-2">
               <span>대표자: 박재오</span>
               <span>사업자등록번호: 267-53-00822</span>
               <span>서울시 동작구 여의대방로22아길 22, 1동 109호</span>
               <span>010-3907-1392</span>
               <span>bgg8988@gmail.com</span>
             </div>
-            <p className="mt-3 text-xs text-white/40">© 2026 쟁승메이드. All rights reserved.</p>
+            <p className="mt-3 text-caption text-on-navy-2">© 2026 쟁승메이드. All rights reserved.</p>
           </div>
         </footer>
       </main>

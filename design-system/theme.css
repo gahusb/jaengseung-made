@@ -14,18 +14,18 @@
   --animate-*: initial;
 
   /* colors */
-  --color-paper: oklch(97.6% 0.008 85);
-  --color-paper-2: oklch(95.2% 0.011 85);
-  --color-surface: oklch(99.2% 0.004 85);
-  --color-line: oklch(89% 0.012 85);
+  --color-paper: oklch(98.3% 0.003 255);
+  --color-paper-2: oklch(96% 0.006 255);
+  --color-surface: oklch(99.6% 0.001 255);
+  --color-line: oklch(90.5% 0.008 255);
   --color-line-strong: oklch(62% 0.018 255);
   --color-ink: oklch(22% 0.035 255);
   --color-ink-2: oklch(40% 0.03 255);
   --color-ink-3: oklch(50% 0.022 255);
   --color-navy: oklch(27% 0.055 255);
   --color-navy-2: oklch(32% 0.055 255);
-  --color-on-navy: oklch(96% 0.008 85);
-  --color-on-navy-2: oklch(80% 0.02 255);
+  --color-on-navy: oklch(97% 0.004 255);
+  --color-on-navy-2: oklch(83% 0.04 255);
   --color-line-on-navy: oklch(40% 0.045 255);
   --color-primary: oklch(74% 0.115 78);
   --color-primary-hover: oklch(69% 0.12 76);
@@ -112,8 +112,10 @@
 
   /* motion — ease-* 는 Tailwind 클래스(ease-standard)가 되고, duration-* 는 변수로만 쓴다 */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
+  --duration-slow: 700ms;
   --animate-spin: spin 1s linear infinite;
   @keyframes spin {
     to { transform: rotate(360deg); }

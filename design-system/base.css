@@ -51,6 +51,13 @@
     color: var(--color-ink);
   }
 
+  /* 안쪽 링크(#…)는 부드럽게 내려간다 — 움직임 줄이기 설정이면 바로 간다 */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

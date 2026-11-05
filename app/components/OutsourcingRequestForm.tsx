@@ -57,7 +57,7 @@ interface SuccessInfo {
 
 interface Props {
   /** 프리필 컨텍스트 — 예: { label: '브랜드·기업 사이트 (110만 원~)', projectType: '웹사이트', message: '...' } */
-  context?: { label: string; projectType?: (typeof PROJECT_TYPES)[number]; message?: string };
+  context?: { label: string; projectType?: (typeof PROJECT_TYPES)[number]; message?: string; /** 문의 종류 — 기본 '웹사이트 패키지' (예: '운영 대행') */ kind?: string };
 }
 
 export default function OutsourcingRequestForm({ context }: Props = {}) {
@@ -155,7 +155,7 @@ export default function OutsourcingRequestForm({ context }: Props = {}) {
             name: trimmedName,
             phone: phone.trim(),
             email: trimmedEmail,
-            service: context ? `웹사이트 패키지 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
+            service: context ? `${context.kind ?? '웹사이트 패키지'} 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
             message: trimmedMessage,
             projectType,
             budget,
@@ -172,7 +172,7 @@ export default function OutsourcingRequestForm({ context }: Props = {}) {
         }
         trackEvent('generate_lead', {
           event_category: 'contact',
-          event_label: context ? `패키지 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
+          event_label: context ? `${context.kind ?? '패키지'} 문의 — ${context.label}` : `외주 개발 문의 — ${projectType}`,
         });
         setSuccess({ trackUrl: typeof data?.trackUrl === 'string' ? data.trackUrl : null });
       } catch {

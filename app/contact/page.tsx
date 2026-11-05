@@ -5,6 +5,7 @@ import { ArrowRight, KOR_BODY, KOR_TIGHT, PageHero } from '@/app/components/ui-k
 import { KAKAO_OPENCHAT_URL } from '@/lib/contact';
 import { formatPackagePrice, getPackage } from '@/lib/website-packages';
 import { getSample } from '@/lib/showcase-samples';
+import { formatWon, parseCarePlanParam } from '@/lib/care-plans';
 
 // 문의 허브 — 견적 폼(패키지·데모 프리필) · 문의 게시판(비밀글) · 카카오 1:1 · 이메일/전화.
 
@@ -15,15 +16,31 @@ export const metadata: Metadata = {
 };
 
 interface Props {
-  searchParams: Promise<{ package?: string; demo?: string }>;
+  searchParams: Promise<{ package?: string; demo?: string; plan?: string }>;
+}
+
+/** /care 구성 찾기에서 넘어온 운영 대행 문의 — plan=operate,light (lib/care-plans.ts) */
+function careContext(plan: string | undefined) {
+  const rec = parseCarePlanParam(plan);
+  const names = rec.plans.map((p) => `${p.line} ${p.name}`);
+  return {
+    kind: '운영 대행',
+    label: names.length
+      ? `${names.join(' + ')} (월 ${formatWon(rec.monthly)}${rec.bundle ? ', 함께 맡겨 10% 할인' : ''})`
+      : '운영 대행 — 상담 대행·콘텐츠 대행',
+    projectType: 'AI 연동' as const,
+    message: `운영 대행 상담을 신청합니다.${names.length ? `\n고른 구성: ${names.join(' + ')}` : ''}\n\n업종/상호: \n하루 문의량(대략): \n요즘 가장 귀찮은 일: \n`,
+  };
 }
 
 export default async function ContactPage({ searchParams }: Props) {
-  const { package: pkgSlug, demo } = await searchParams;
+  const { package: pkgSlug, demo, plan } = await searchParams;
   const pkg = pkgSlug ? getPackage(pkgSlug) : undefined;
   const sample = demo ? getSample(demo) : undefined;
 
-  const context = pkg
+  const context = pkgSlug === 'care'
+    ? careContext(plan)
+    : pkg
     ? {
         label: `${pkg.name} (${formatPackagePrice(pkg)})${sample ? ` · 참고 디자인: ${sample.title}` : ''}`,
         projectType: '웹사이트' as const,
@@ -127,7 +144,7 @@ export default async function ContactPage({ searchParams }: Props) {
             <p className="mb-6 text-xl font-bold" style={{ color: 'var(--jsm-ink)', ...KOR_TIGHT }}>
               견적 요청
             </p>
-            <OutsourcingRequestForm key={`${pkgSlug ?? ''}-${demo ?? ''}`} context={context} />
+            <OutsourcingRequestForm key={`${pkgSlug ?? ''}-${demo ?? ''}-${plan ?? ''}`} context={context} />
           </div>
         </div>
       </section>
