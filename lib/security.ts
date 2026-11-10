@@ -84,11 +84,38 @@ export function checkRateLimit(
   return { allowed: true, remaining: max - entry.count, retryAfterMs: 0 };
 }
 
-/** Request에서 클라이언트 IP 추출 (Vercel 헤더 우선) */
+/** 내부망·루프백 주소인지 (IPv4 · IPv6 · IPv4-mapped IPv6) */
+export function isPrivateAddress(ip: string): boolean {
+  const v4 = ip.toLowerCase().startsWith('::ffff:') ? ip.slice(7) : ip;
+  const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(v4);
+  if (m) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  const v6 = ip.toLowerCase();
+  return v6 === '::1' || /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
+}
+
+const IP_PATTERN = /^[0-9a-fA-F:.]{2,45}$/;
+
+/**
+ * Request에서 클라이언트 IP 추출.
+ * - Vercel·DSM 역프록시는 x-real-ip 에 실제 연결 상대 주소를 넣는다 → 기본은 x-real-ip.
+ * - Cloudflare 터널 경로(NAS)에서는 DSM 에 연결하는 쪽이 NAS 안 터널 연결기라
+ *   x-real-ip 가 모든 방문자에게 같은 내부망 주소가 된다(2026-11-11 확인). 이때만
+ *   Cloudflare 가 넣는 cf-connecting-ip 를 쓴다. x-real-ip 가 공인 주소인 요청
+ *   (Vercel, 바깥에서 직접 연결)의 cf-connecting-ip 는 손님이 꾸밀 수 있으므로 믿지 않는다.
+ */
 export function getClientIp(request: Request): string {
   const headers = request.headers as Headers;
+  const realIp = headers.get('x-real-ip')?.trim() || null;
+  if (realIp && isPrivateAddress(realIp)) {
+    const cfIp = headers.get('cf-connecting-ip')?.trim();
+    if (cfIp && IP_PATTERN.test(cfIp)) return cfIp;
+  }
   return (
-    headers.get('x-real-ip') ??
+    realIp ??
     headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
     'unknown'
   );
