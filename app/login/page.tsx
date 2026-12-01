@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { resolveAuthBase } from '@/lib/auth-hosts';
 import { Suspense } from 'react';
 
 // next 파라미터가 안전한 내부 경로(`/`로 시작, `//`·`/\` 프로토콜-상대 아님)일 때만 허용.
@@ -23,6 +24,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const supabase = createClient();
   const next = safeNext(searchParams.get('next'));
+  const isNaejip = next === '/naejip' || next.startsWith('/naejip/');
 
   useEffect(() => {
     if (searchParams.get('error')) {
@@ -68,12 +70,14 @@ function LoginForm() {
   };
 
   const handleGoogleLogin = async () => {
-    // dev 환경에서는 NEXT_PUBLIC_SITE_URL을 무시하고 현재 브라우저 origin 사용
-    // (NEXT_PUBLIC_SITE_URL이 .env.local에 있어도 localhost로 콜백 돌아옴)
-    const base =
-      process.env.NODE_ENV === 'development'
-        ? window.location.origin
-        : (process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
+    // dev: 현재 브라우저 origin. 운영: 허용 호스트(www·home·app)면 그 호스트, 아니면 NEXT_PUBLIC_SITE_URL
+    // (home.에서 로그인하면 home.으로 돌아오게 — lib/auth-hosts.ts)
+    const base = resolveAuthBase({
+      host: window.location.host,
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+      origin: window.location.origin,
+      isDev: process.env.NODE_ENV === 'development',
+    });
     // next는 /auth/callback에서 read해 로그인 후 목적지로 리다이렉트 (기본 /mypage)
     const callbackUrl = `${base}/auth/callback?next=${encodeURIComponent(next)}`;
     const { error } = await supabase.auth.signInWithOAuth({
@@ -95,7 +99,7 @@ function LoginForm() {
         {/* 워드마크 */}
         <div className="text-center mb-8">
           <Link
-            href="/"
+            href={isNaejip ? '/naejip' : '/'}
             className="inline-block"
             style={{
               fontWeight: 800,
@@ -105,15 +109,17 @@ function LoginForm() {
               transition: 'color 0.15s',
             }}
           >
-            쟁승메이드
+            {isNaejip ? '내집노트' : '쟁승메이드'}
           </Link>
           <p
             className="mt-2 text-sm break-keep"
             style={{ color: 'var(--jsm-ink-soft)', letterSpacing: '-0.01em' }}
           >
-            {isSignUp
-              ? '가입 후 의뢰 현황과 구매 내역을 관리하세요'
-              : '로그인하고 의뢰 현황과 구매 내역을 확인하세요'}
+            {isNaejip
+              ? '로그인하고 우리 집 자금 장부와 일정을 확인하세요'
+              : isSignUp
+                ? '가입 후 의뢰 현황과 구매 내역을 관리하세요'
+                : '로그인하고 의뢰 현황과 구매 내역을 확인하세요'}
           </p>
         </div>
 

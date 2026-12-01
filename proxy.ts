@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/utils/supabase/middleware';
+import { naejipHostDecision } from '@/lib/naejip/host';
 
 // Edge Runtime에서 Web Crypto API로 관리자 토큰 검증
 async function verifyAdminToken(token: string): Promise<boolean> {
@@ -35,6 +36,24 @@ async function verifyAdminToken(token: string): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 내집노트: home.jaengseung-made.com → /naejip rewrite, www 의 /naejip → home 으로 308 (lib/naejip/host.ts)
+  const naejip = naejipHostDecision(
+    request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
+    pathname,
+    process.env.NAEJIP_HOST || undefined,
+  );
+  if (naejip?.type === 'redirect') {
+    return NextResponse.redirect(naejip.url + request.nextUrl.search, 308);
+  }
+  if (naejip?.type === 'rewrite') {
+    const to = new URL(naejip.pathname + request.nextUrl.search, request.url);
+    try {
+      return await updateSession(request, to);
+    } catch {
+      return NextResponse.rewrite(to, { request });
+    }
+  }
 
   // /admin 경로 보호 (/admin/login 제외)
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {

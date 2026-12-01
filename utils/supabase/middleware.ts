@@ -1,13 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieMethodsServer } from '@supabase/ssr';
 
-export async function updateSession(request: NextRequest) {
+/**
+ * Supabase 세션 갱신. rewriteTo 가 있으면 같은 요청을 그 경로로 rewrite 하면서 갱신한다
+ * (home.jaengseung-made.com → /naejip — proxy.ts).
+ */
+export async function updateSession(request: NextRequest, rewriteTo?: URL) {
+  const pass = () => (rewriteTo ? NextResponse.rewrite(rewriteTo, { request }) : NextResponse.next({ request }));
+
   // Supabase 환경변수가 없으면 그냥 통과
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return NextResponse.next({ request });
+    return pass();
   }
 
-  let supabaseResponse = NextResponse.next({ request });
+  let supabaseResponse = pass();
 
   const cookieMethods: CookieMethodsServer = {
     getAll() {
@@ -15,7 +21,7 @@ export async function updateSession(request: NextRequest) {
     },
     setAll(cookiesToSet) {
       cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-      supabaseResponse = NextResponse.next({ request });
+      supabaseResponse = pass();
       cookiesToSet.forEach(({ name, value, options }) =>
         supabaseResponse.cookies.set(name, value, options)
       );

@@ -4,6 +4,8 @@
  * 라우트가 실제로 쓰는 PostgREST 체인(select/insert/update + eq/neq/in/is/not/order/limit + single/maybeSingle)만 구현한다.
  * 구현되지 않은 체인을 쓰면 TypeError 로 즉시 실패한다 — 대역이 모르는 쿼리를 조용히 통과시키지 않기 위함.
  * 스키마 기본값은 supabase/migrations 기준(DEFAULTS). 실 DB 의 RLS·FK·CHECK 는 흉내 내지 않는다(서비스 롤 경로만 검증).
+ * 예외 — 내집노트(naejip_*): 세션 클라이언트(sessionClient)의 RLS(user_id = auth.uid())와
+ *   유니크 키(UNIQUES) · (home_id, user_id) 복합 FK 를 흉내 낸다. 실 DB 확인은 scripts/naejip-rls-check.mjs.
  */
 import { randomUUID } from 'crypto';
 
@@ -45,7 +47,44 @@ const DEFAULTS: Record<string, () => Row> = {
   project_milestones: () => ({
     id: randomUUID(), description: '', status: 'pending', note: '', completed_at: null, created_at: nowIso(), updated_at: nowIso(),
   }),
+  // 2026-12-01-naejip-v1.sql
+  naejip_members: () => ({
+    notify_email: true, notify_telegram: true, telegram_chat_id: null, telegram_connect_token: null,
+    telegram_token_expires_at: null, telegram_connected_at: null, created_at: nowIso(), updated_at: nowIso(),
+  }),
+  naejip_homes: () => ({
+    id: randomUUID(), purchase_price: null, ltv_pct: null, dsr_pct: null, budget_source: null, budget_as_of: null,
+    scenario_label: null, scenario_on: false, created_at: nowIso(), updated_at: nowIso(),
+  }),
+  naejip_ledger_items: () => ({
+    id: randomUUID(), group_label: null, amount: null, alt_amount: null, status: 'fixed', source_label: null,
+    as_of: nowIso().slice(0, 10), due_date: null, settled: false, sort_order: 0, created_at: nowIso(), updated_at: nowIso(),
+  }),
+  naejip_checklist_items: () => ({
+    id: randomUUID(), note: null, due_date: null, done_at: null, sort_order: 0, created_at: nowIso(), updated_at: nowIso(),
+  }),
+  naejip_events: () => ({ id: randomUUID(), note: null, created_at: nowIso(), updated_at: nowIso() }),
+  naejip_reminder_log: () => ({ id: randomUUID(), sent_at: nowIso() }),
 };
+
+/** 기본키 외 유니크 키 (마이그레이션의 UNIQUE 와 일치시킬 것) */
+const UNIQUES: Record<string, string[][]> = {
+  naejip_members: [['user_id']],
+  naejip_reminder_log: [['source', 'source_id', 'due_date', 'kind', 'channel']],
+};
+
+/** (home_id, user_id) → naejip_homes(id, user_id) 복합 FK */
+const NAEJIP_HOME_CHILDREN = new Set(['naejip_ledger_items', 'naejip_checklist_items', 'naejip_events']);
+
+/** 세션 클라이언트 RLS — 정책 user_id = auth.uid() (전부) / 본인 행 읽기만 / 그 밖은 정책 없음 */
+const RLS_OWN = new Set(['naejip_homes', 'naejip_ledger_items', 'naejip_checklist_items', 'naejip_events']);
+const RLS_SELECT_ONLY = new Set(['naejip_members']);
+
+/** 세션 클라이언트 문맥. userId null = 비로그인 */
+interface Rls { userId: string | null }
+const rlsDenied = (table: string): Result => ({
+  data: null, error: { code: '42501', message: `new row violates row-level security policy for table "${table}"` },
+});
 
 /** `metadata->>music_track_id` 같은 JSON 경로도 읽는다 (->> 는 text 로 비교) */
 function readCol(row: Row, col: string): unknown {
@@ -80,7 +119,7 @@ class Query implements PromiseLike<Result> {
   private max: number | null = null;
   private mode: 'many' | 'single' | 'maybeSingle' = 'many';
 
-  constructor(private db: FakeDb, private table: string) {}
+  constructor(private db: FakeDb, private table: string, private rls?: Rls) {}
 
   select(columns = '*') { this.columns = columns; return this; }
   insert(rows: Row | Row[]) { this.op = 'insert'; this.payload = rows; return this; }
@@ -90,6 +129,14 @@ class Query implements PromiseLike<Result> {
   eq(col: string, v: unknown) { this.filters.push((r) => readCol(r, col) === v); return this; }
   neq(col: string, v: unknown) { this.filters.push((r) => readCol(r, col) !== v); return this; }
   in(col: string, vs: unknown[]) { this.filters.push((r) => vs.includes(readCol(r, col))); return this; }
+  gte(col: string, v: string | number) {
+    this.filters.push((r) => { const x = readCol(r, col) as string | number | null; return x !== null && x >= v; });
+    return this;
+  }
+  lte(col: string, v: string | number) {
+    this.filters.push((r) => { const x = readCol(r, col) as string | number | null; return x !== null && x <= v; });
+    return this;
+  }
   is(col: string, v: null | boolean) { this.filters.push((r) => readCol(r, col) === v); return this; }
   not(col: string, op: string, v: unknown) {
     if (op !== 'is') throw new TypeError(`fake-supabase: not(${op}) 미지원`);
@@ -108,27 +155,64 @@ class Query implements PromiseLike<Result> {
     return Promise.resolve().then(() => this.execute()).then(onFulfilled, onRejected);
   }
 
+  /** RLS: 세션 클라이언트가 볼 수 있는 행만 */
+  private visible(r: Row): boolean {
+    if (!this.rls) return true;
+    if (this.rls.userId === null) return false;
+    if (RLS_OWN.has(this.table) || RLS_SELECT_ONLY.has(this.table)) return r.user_id === this.rls.userId;
+    return false; // 정책 없음
+  }
+
   private matched(): Row[] {
-    return this.db.rows(this.table).filter((r) => this.filters.every((f) => f(r)));
+    return this.db.rows(this.table).filter((r) => this.visible(r) && this.filters.every((f) => f(r)));
+  }
+
+  private violates(row: Row, self?: Row): DbError | null {
+    for (const cols of UNIQUES[this.table] ?? []) {
+      const clash = this.db.rows(this.table).some((r) => r !== self && cols.every((c) => r[c] === row[c]));
+      if (clash) return { code: '23505', message: `duplicate key value violates unique constraint on ${this.table} (${cols.join(', ')})` };
+    }
+    if (NAEJIP_HOME_CHILDREN.has(this.table)) {
+      const ok = this.db.rows('naejip_homes').some((h) => h.id === row.home_id && h.user_id === row.user_id);
+      if (!ok) return { code: '23503', message: `insert or update on table "${this.table}" violates foreign key constraint` };
+    }
+    return null;
   }
 
   private execute(): Result {
     let rows: Row[];
+    if (this.rls && this.op !== 'select' && !RLS_OWN.has(this.table)) {
+      // 읽기 전용·정책 없는 테이블: insert 는 거절, update/delete 는 0행
+      if (this.op === 'insert') return rlsDenied(this.table);
+      return { data: this.columns === null ? null : [], error: null };
+    }
     if (this.op === 'insert') {
       const inputs = Array.isArray(this.payload) ? this.payload : [this.payload as Row];
-      rows = [];
-      for (const input of inputs) {
-        const row = { ...(DEFAULTS[this.table]?.() ?? { id: randomUUID() }), ...structuredClone(input) };
-        if (this.db.rows(this.table).some((r) => r.id === row.id)) {
+      const prepared = inputs.map((input) => ({ ...(DEFAULTS[this.table]?.() ?? { id: randomUUID() }), ...structuredClone(input) }));
+      // 여러 행 insert 는 한 문장 — 하나라도 실패하면 아무것도 들어가지 않는다
+      for (const row of prepared) {
+        if (this.rls && row.user_id !== this.rls.userId) return rlsDenied(this.table);
+        if (row.id !== undefined && this.db.rows(this.table).some((r) => r.id === row.id)) {
           return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${this.table}_pkey"` } };
         }
+        const bad = this.violates(row);
+        if (bad) return { data: null, error: bad };
+      }
+      rows = [];
+      for (const row of prepared) {
         this.db.rows(this.table).push(row);
         rows.push(row);
       }
       if (this.columns === null) return { data: null, error: null }; // PostgREST: select 없이 insert → data null
     } else if (this.op === 'update') {
       rows = this.matched();
-      for (const r of rows) Object.assign(r, structuredClone(this.payload as Row));
+      const patch = this.payload as Row;
+      if (this.rls && 'user_id' in patch && patch.user_id !== this.rls.userId) return rlsDenied(this.table);
+      for (const r of rows) {
+        const bad = this.violates({ ...r, ...patch }, r);
+        if (bad) return { data: null, error: bad };
+      }
+      for (const r of rows) Object.assign(r, structuredClone(patch));
       if (this.columns === null) return { data: null, error: null };
     } else if (this.op === 'delete') {
       rows = this.matched();
@@ -171,6 +255,19 @@ export class FakeDb {
   /** createAdminClient() 대역 (서비스 롤 — RLS 없음) */
   client() {
     return { from: (table: string) => new Query(this, table) } as unknown as import('@supabase/supabase-js').SupabaseClient;
+  }
+
+  /**
+   * createClient()(로그인 세션) 대역 — 내집노트 테이블만 RLS 를 흉내 낸다.
+   * 다른 테이블을 세션 클라이언트로 쓰면 즉시 실패한다(기존 라우트는 service role 경로만 검증).
+   */
+  sessionClient(userId: string | null) {
+    return {
+      from: (table: string) => {
+        if (!table.startsWith('naejip_')) throw new TypeError(`fake-supabase: 세션 클라이언트 from("${table}") 미지원`);
+        return new Query(this, table, { userId });
+      },
+    };
   }
 
   /** 테스트 시드용 직접 삽입 (기본값 적용) */

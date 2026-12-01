@@ -16,6 +16,7 @@ import { FakeDb } from './fake-supabase';
 export interface TestUser { id: string; email: string }
 export interface SentEmail { from: string; to: string[]; subject: string; html: string }
 export interface BackendCall { path: string; body: Record<string, unknown> }
+export interface SentTelegram { botToken: string; chatId: string; text: string; parseMode?: string }
 
 export const TEST_ENV = {
   ADMIN_JWT_SECRET: 'test-admin-secret',
@@ -31,6 +32,8 @@ class Harness {
   failEmails = false;
   backendCalls: BackendCall[] = [];
   backendDown = false;
+  telegram: SentTelegram[] = [];
+  failTelegram = false;
   /** 요청 IP (x-real-ip) — 테스트마다 새로 발급되어 IP 기준 rate limit 이 테스트 간에 섞이지 않는다 */
   ip = '';
   private afterTasks: Promise<unknown>[] = [];
@@ -44,6 +47,8 @@ class Harness {
     this.failEmails = false;
     this.backendCalls = [];
     this.backendDown = false;
+    this.telegram = [];
+    this.failTelegram = false;
     this.afterTasks = [];
   }
 
@@ -70,8 +75,12 @@ class Harness {
     };
   }
 
+  /** createClient()(로그인 세션) 대역 — from() 은 내집노트 테이블만, RLS 흉내 (fake-supabase sessionClient) */
   authClient() {
-    return { auth: { getUser: async () => ({ data: { user: this.user }, error: null }) } };
+    return {
+      auth: { getUser: async () => ({ data: { user: this.user }, error: null }) },
+      from: (table: string) => this.db.sessionClient(this.user?.id ?? null).from(table),
+    };
   }
 
   async sendEmail(msg: SentEmail) {
@@ -91,6 +100,7 @@ class Harness {
   /** NAS web-backend 대역 — 서명 검증 실패·미지원 경로는 실제 네트워크로 새지 않고 에러 */
   fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input));
+    if (url.origin === 'https://api.telegram.org') return this.telegramApi(url, init);
     if (url.origin !== TEST_ENV.WEB_BACKEND_BASE) throw new Error(`테스트 중 외부 네트워크 호출 금지: ${url}`);
 
     const raw = Buffer.from(init?.body as Uint8Array ?? Buffer.alloc(0));
@@ -112,6 +122,16 @@ class Harness {
     }
     throw new Error(`fake NAS: 미지원 경로 ${init?.method ?? 'GET'} ${url.pathname}`);
   };
+
+  /** 텔레그램 Bot API 대역 — sendMessage 만. h.telegram 에 쌓이고 h.failTelegram 이면 실패 */
+  private telegramApi(url: URL, init?: RequestInit): Response {
+    const m = /^\/bot([^/]+)\/sendMessage$/.exec(url.pathname);
+    if (!m || init?.method !== 'POST') throw new Error(`fake Telegram: 미지원 경로 ${url.pathname}`);
+    if (this.failTelegram) return Response.json({ ok: false, description: 'telegram down (test)' }, { status: 502 });
+    const body = JSON.parse(String(init.body)) as { chat_id: string | number; text: string; parse_mode?: string };
+    this.telegram.push({ botToken: m[1], chatId: String(body.chat_id), text: body.text, parseMode: body.parse_mode });
+    return Response.json({ ok: true, result: { message_id: this.telegram.length } });
+  }
 
   // ── 요청 빌더 ──────────────────────────────────────────
   req(method: string, path: string, body?: unknown): Request {

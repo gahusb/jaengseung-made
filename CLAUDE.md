@@ -33,6 +33,7 @@
 | `/login` | 로그인 (`?next=` 리다이렉트 지원) |
 | `/mypage` | 5탭: 프로필 / 발주·진행(발주서·마일스톤·견적코드 연결) / 내 제품(다운로드) / 주문 내역 / AI 기록(사주·타로·음악 병합) |
 | `/legal/*` | 이용약관 · 개인정보처리방침 · 환불정책 |
+| `/naejip` (`home.jaengseung-made.com`) | **내집노트** — 집 한 채의 자금 장부 · 체크리스트 · 일정 · D-7/D-1 알림(이메일·전용 텔레그램 봇). 초대제(`NAEJIP_ALLOWED_EMAILS`), 셸 없음·noindex. `home.` 호스트는 `proxy.ts`가 `/naejip`으로 rewrite, www 의 `/naejip`은 home 으로 308. 설계 `docs/superpowers/specs/2026-12-01-naejip-note-v1-design.md` (2026-12-01, v1 목표 2027-01-05) |
 
 ## 숨김 서비스 (admin_token 세션 전용)
 `service_settings` 테이블 토글 + `lib/service-visibility.ts` 가드로 접근 제한.
@@ -133,6 +134,8 @@ app/
   tarot/                      — 공개: 타로 3카드 (셔플·reference·AI 해석)
   music/                      — 공개: 스토리→음악 AI 스튜디오 (studio·samples, packs는 /software로 308)
   gyeol/                      — 숨김: CONTOUR PMF 설문
+  naejip/                     — 내집노트 (홈·ledger·checklist·schedule·settings, _components·_shared/load.ts)
+  api/naejip/                 — home · ledger[/id] · checklist[/id] · events[/id] · settings · telegram/{connect,webhook} · notify/test · cron/reminders
 
 lib/
   website-packages.ts         — 웹사이트 패키지 5종 단일 소스 (가격 변경은 여기만, 표시가 = VAT 포함)
@@ -163,6 +166,8 @@ lib/
     prompt.ts                 — AI 해석 프롬프트
   music/
     story-prompt.ts           — 스토리→가사 AI 프롬프트 (시스템 프롬프트·JSON 파싱·검증)
+  naejip/                     — 내집노트: constants · dates(KST) · ledger(소계·부족/여유) · reminders(D-7/D-1) · validate · import(표 붙여넣기) · checklist-template · schedule · host(home. rewrite) · server(세션·허용 목록) · notify(메일·전용 봇) · item-routes
+  auth-hosts.ts               — 로그인 뒤 돌아갈 호스트 판정 (www·home·app 만 믿음)
 
 design-system/                — 디자인 시스템 복사본 (jsm-design-system 에서 sync, 직접 수정 금지)
 scripts/
@@ -270,6 +275,7 @@ scripts/
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시
 - DB 마이그레이션은 클라우드 Supabase + NAS self-host **양쪽** 적용 필수
+- 내집노트(`/api/naejip/*`, `lib/naejip/*`)를 바꾸면 DoD Stage 5와 `tests/flows/naejip.flow.test.ts`를 함께 갱신. 사용자 데이터는 **세션 클라이언트**(RLS)로 읽고 쓰고 쿼리마다 `user_id` 조건을 한 번 더 건다 — service role 은 cron·텔레그램 웹훅·`naejip_members` 쓰기만. 알림 본문에 금액을 넣지 않는다. 실데이터(박재오 장부 값)는 레포에 넣지 않는다(공개 GitHub). 환경변수: `NAEJIP_ALLOWED_EMAILS` `NAEJIP_TELEGRAM_BOT_TOKEN` `NAEJIP_TELEGRAM_BOT_USERNAME` `NAEJIP_TELEGRAM_WEBHOOK_SECRET` `NAEJIP_CRON_SECRET` (`NAEJIP_HOST` 선택). 로또 봇(`TELEGRAM_*`·`profiles.telegram_*`)과 섞지 않는다
 - 판매·결제 경로(`/api/orders`, `/api/admin/orders`, `/api/admin/products`, `/api/admin/packs`, `/api/packs/*`)를 바꾸면 `docs/DEFINITION-OF-DONE.md` Stage 1 조건과 `tests/flows/sales.flow.test.ts`를 함께 갱신. 외주 경로(`/api/contact`, `/api/admin/contacts`, `/api/admin/quotes*`, `/api/quote/*`, `/api/admin/milestones*`, `/api/projects*`)는 Stage 2와 `tests/flows/outsourcing.flow.test.ts`. 새 쿼리 체인을 쓰면 `tests/support/fake-supabase.ts`에도 추가
 
 ---

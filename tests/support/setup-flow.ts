@@ -28,6 +28,7 @@ vi.mock('@supabase/ssr', async () => {
   return { createServerClient: () => h.authClient() };
 });
 
+// 로그인 세션 클라이언트 — auth.getUser + 내집노트 테이블 from()(RLS 흉내)
 vi.mock('@/lib/supabase/server', async () => {
   const { h } = await import('./harness');
   return { createClient: async () => h.authClient() };
