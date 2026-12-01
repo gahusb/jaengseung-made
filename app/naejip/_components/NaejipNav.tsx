@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/naejip/ledger', label: '자금 장부' },
   { href: '/naejip/checklist', label: '체크리스트' },
   { href: '/naejip/schedule', label: '일정' },
+  { href: '/naejip/floorplan', label: '3D 배치도' },
   { href: '/naejip/settings', label: '알림 설정' },
 ];
 

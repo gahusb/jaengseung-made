@@ -33,7 +33,7 @@
 | `/login` | 로그인 (`?next=` 리다이렉트 지원) |
 | `/mypage` | 5탭: 프로필 / 발주·진행(발주서·마일스톤·견적코드 연결) / 내 제품(다운로드) / 주문 내역 / AI 기록(사주·타로·음악 병합) |
 | `/legal/*` | 이용약관 · 개인정보처리방침 · 환불정책 |
-| `/naejip` (`home.jaengseung-made.com`) | **내집노트** — 집 한 채의 자금 장부 · 체크리스트 · 일정 · D-7/D-1 알림(이메일·전용 텔레그램 봇). 초대제(`NAEJIP_ALLOWED_EMAILS`), 셸 없음·noindex. `home.` 호스트의 `/`·`/ledger`는 `proxy.ts`가 `/naejip…`으로 307 리다이렉트(rewrite 금지 — 셸·메뉴가 주소창 기준), www 의 `/naejip`은 home 으로 308. 설계 `docs/superpowers/specs/2026-12-01-naejip-note-v1-design.md` (2026-12-01, v1 목표 2027-01-05) |
+| `/naejip` (`home.jaengseung-made.com`) | **내집노트** — 집 한 채의 자금 장부 · 체크리스트 · 일정 · D-7/D-1 알림(이메일·전용 텔레그램 봇) · 3D 배치도(`/naejip/floorplan`, 브라우저 저장 전용 · 서버·DB 없음, 설계 `docs/superpowers/specs/2026-12-02-naejip-floorplan-3d-design.md`). 초대제(`NAEJIP_ALLOWED_EMAILS`), 셸 없음·noindex. `home.` 호스트의 `/`·`/ledger`는 `proxy.ts`가 `/naejip…`으로 307 리다이렉트(rewrite 금지 — 셸·메뉴가 주소창 기준), www 의 `/naejip`은 home 으로 308. 설계 `docs/superpowers/specs/2026-12-01-naejip-note-v1-design.md` (2026-12-01, v1 목표 2027-01-05) |
 
 ## 숨김 서비스 (admin_token 세션 전용)
 `service_settings` 테이블 토글 + `lib/service-visibility.ts` 가드로 접근 제한.
@@ -134,7 +134,7 @@ app/
   tarot/                      — 공개: 타로 3카드 (셔플·reference·AI 해석)
   music/                      — 공개: 스토리→음악 AI 스튜디오 (studio·samples, packs는 /software로 308)
   gyeol/                      — 숨김: CONTOUR PMF 설문
-  naejip/                     — 내집노트 (홈·ledger·checklist·schedule·settings, _components·_shared/load.ts)
+  naejip/                     — 내집노트 (홈·ledger·checklist·schedule·settings·floorplan(3D 배치도 — SVG 편집기·three.js 3D·IndexedDB), _components·_shared/load.ts)
   api/naejip/                 — home · ledger[/id] · checklist[/id] · events[/id] · settings · telegram/{connect,webhook} · notify/test · cron/reminders
 
 lib/
@@ -165,7 +165,7 @@ lib/
     prompt.ts                 — AI 해석 프롬프트
   music/
     story-prompt.ts           — 스토리→가사 AI 프롬프트 (시스템 프롬프트·JSON 파싱·검증)
-  naejip/                     — 내집노트: constants · dates(KST) · ledger(소계·부족/여유) · reminders(D-7/D-1) · validate · import(표 붙여넣기) · checklist-template · schedule · host(home. 리다이렉트·기본 목적지) · server(세션·허용 목록) · notify(메일·전용 봇) · item-routes
+  naejip/                     — 내집노트: constants · dates(KST) · ledger(소계·부족/여유) · reminders(D-7/D-1) · validate · import(표 붙여넣기) · checklist-template · schedule · host(home. 리다이렉트·기본 목적지) · server(세션·허용 목록) · notify(메일·전용 봇) · item-routes · floorplan/(3D 배치도: model · geometry 축척·끌어붙이기·3D 배치 · format 저장 형식 검사)
   auth-hosts.ts               — 로그인 뒤 돌아갈 호스트 판정 (www·home·app 만 믿음)
 
 design-system/                — 디자인 시스템 복사본 (jsm-design-system 에서 sync, 직접 수정 금지)
