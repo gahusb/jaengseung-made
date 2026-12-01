@@ -37,22 +37,14 @@ async function verifyAdminToken(token: string): Promise<boolean> {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 내집노트: home.jaengseung-made.com → /naejip rewrite, www 의 /naejip → home 으로 308 (lib/naejip/host.ts)
+  // 내집노트: home. 의 '/'·'/ledger' → '/naejip…' 307, www 의 '/naejip' → home 308 (lib/naejip/host.ts)
   const naejip = naejipHostDecision(
     request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
     pathname,
     process.env.NAEJIP_HOST || undefined,
   );
-  if (naejip?.type === 'redirect') {
-    return NextResponse.redirect(naejip.url + request.nextUrl.search, 308);
-  }
-  if (naejip?.type === 'rewrite') {
-    const to = new URL(naejip.pathname + request.nextUrl.search, request.url);
-    try {
-      return await updateSession(request, to);
-    } catch {
-      return NextResponse.rewrite(to, { request });
-    }
+  if (naejip) {
+    return NextResponse.redirect(naejip.url + request.nextUrl.search, naejip.status);
   }
 
   // /admin 경로 보호 (/admin/login 제외)
@@ -63,10 +55,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // API 라우트는 세션 갱신 불필요 — 각 API에서 독립적으로 인증 처리
-  if (pathname.startsWith('/api/')) {
-    return NextResponse.next();
-  }
+  // API 라우트는 matcher 에서 빠져 여기 오지 않는다 — 각 API 가 독립적으로 인증 처리
 
   // Supabase 세션 갱신 — 실패해도 페이지 접근은 허용
   try {

@@ -29,29 +29,6 @@ export async function sendMessage(
   return res.json();
 }
 
-// ─── 로또 번호 알림 메시지 포맷 ──────────────────────────────────────────────
-
-export function formatLottoMessage(
-  numbers: number[],
-  drawDate: string,
-  planName: string,
-  round?: number
-): string {
-  const balls = numbers.map((n) => `*${String(n).padStart(2, '0')}*`).join('  ');
-  const roundText = round ? ` (제${round}회 예상)` : '';
-
-  return [
-    `🎰 *쟁승메이드 로또 번호 추천*${roundText}`,
-    `📅 ${drawDate} | ${planName}`,
-    ``,
-    `${balls}`,
-    ``,
-    `📊 합계: ${numbers.reduce((a, b) => a + b, 0)} | 홀수: ${numbers.filter((n) => n % 2 !== 0).length}개`,
-    ``,
-    `⚠️ 통계 기반 추천이며 당첨을 보장하지 않습니다.`,
-  ].join('\n');
-}
-
 // ─── 웹훅 등록 ───────────────────────────────────────────────────────────────
 
 export async function setWebhook(

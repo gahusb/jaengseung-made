@@ -64,12 +64,14 @@ const DEFAULTS: Record<string, () => Row> = {
     id: randomUUID(), note: null, due_date: null, done_at: null, sort_order: 0, created_at: nowIso(), updated_at: nowIso(),
   }),
   naejip_events: () => ({ id: randomUUID(), note: null, created_at: nowIso(), updated_at: nowIso() }),
-  naejip_reminder_log: () => ({ id: randomUUID(), sent_at: nowIso() }),
+  // 2026-12-02-naejip-v1-fixes.sql: claimed_at(예약) · sent_at(완료, 비어 있으면 아직 안 보냄)
+  naejip_reminder_log: () => ({ id: randomUUID(), claimed_at: nowIso(), sent_at: null }),
 };
 
 /** 기본키 외 유니크 키 (마이그레이션의 UNIQUE 와 일치시킬 것) */
 const UNIQUES: Record<string, string[][]> = {
   naejip_members: [['user_id']],
+  naejip_homes: [['user_id']], // 2026-12-02-naejip-v1-fixes.sql — 회원당 한 채
   naejip_reminder_log: [['source', 'source_id', 'due_date', 'kind', 'channel']],
 };
 
@@ -131,6 +133,14 @@ class Query implements PromiseLike<Result> {
   in(col: string, vs: unknown[]) { this.filters.push((r) => vs.includes(readCol(r, col))); return this; }
   gte(col: string, v: string | number) {
     this.filters.push((r) => { const x = readCol(r, col) as string | number | null; return x !== null && x >= v; });
+    return this;
+  }
+  gt(col: string, v: string | number) {
+    this.filters.push((r) => { const x = readCol(r, col) as string | number | null; return x !== null && x > v; });
+    return this;
+  }
+  lt(col: string, v: string | number) {
+    this.filters.push((r) => { const x = readCol(r, col) as string | number | null; return x !== null && x < v; });
     return this;
   }
   lte(col: string, v: string | number) {
@@ -254,7 +264,17 @@ export class FakeDb {
 
   /** createAdminClient() 대역 (서비스 롤 — RLS 없음) */
   client() {
-    return { from: (table: string) => new Query(this, table) } as unknown as import('@supabase/supabase-js').SupabaseClient;
+    // auth.admin.getUserById — 계정의 현재 이메일 (harness.newUser 가 profiles 에 넣은 값, 테스트에서 바꿀 수 있다)
+    const getUserById = async (id: string) => {
+      const p = this.rows('profiles').find((r) => r.id === id);
+      return p
+        ? { data: { user: { id, email: p.email as string } }, error: null }
+        : { data: { user: null }, error: { message: 'User not found', status: 404 } };
+    };
+    return {
+      from: (table: string) => new Query(this, table),
+      auth: { admin: { getUserById } },
+    } as unknown as import('@supabase/supabase-js').SupabaseClient;
   }
 
   /**

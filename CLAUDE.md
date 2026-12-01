@@ -61,7 +61,7 @@ admin/services 패널에서 ON/OFF 전환 가능.
 - 이관 중이라 `app/globals.css`가 `migrate.css`(Tailwind 기본값을 지우지 않는 판)를 import 한다. 옛 화면은 그대로 보이고, 화면 단위로 옮긴다
 - **새로 만들거나 고치는 화면은 디자인 시스템만 쓴다**: 토큰 클래스 `bg-paper` `text-ink` `border-line` `bg-navy` `text-h2` `font-display` …, 컴포넌트 `.btn .btn-primary` `.badge-warn` `.panel` `.field` `.notice` `.table` `.section-navy` (목록·용도는 `design-system/DESIGN.md`)
 - **래칫**: `npm run design:check`(커밋 하네스에 포함)가 파일별 위반 수가 기준선(`scripts/design-baseline.json`)보다 늘면 커밋을 막는다. 화면을 옮겨 위반이 줄면 `npm run design:baseline`으로 기준선을 낮춰 함께 커밋. 진척은 `npm run design:report`
-- 검사 범위 `app` `components` (제외: `app/demo` 고객 브랜드 견본, `app/api` 화면 밖). 메일 HTML처럼 변수를 못 쓰는 곳은 `ds-allow <규칙id>: 이유` 주석
+- 검사 범위 `app` (루트 `components/` 는 2026-12-02 미사용 파일 정리로 비어 없어짐 — 다시 생기면 자동 포함) (제외: `app/demo` 고객 브랜드 견본, `app/api` 화면 밖). 메일 HTML처럼 변수를 못 쓰는 곳은 `ds-allow <규칙id>: 이유` 주석
 - 다 만든 화면은 `design-system/ai-tells.md`로 사람 검수 (가운데 정렬 히어로, 3열 카드 반복, 지어낸 수치 …)
 - **UI 변경 순서**: claude.ai 디자인 시스템(https://claude.ai/artifact/VwigATW2L2bB9SYnTGN2pF, 비공개 — 토큰·컴포넌트 견본·브랜드 북)을 불러 시안을 먼저 그림 → CEO 확정 → 코드 이관(화면 단위) → `design:baseline` 갱신 커밋. 새 값·새 컴포넌트가 필요하면 원본 `DESIGN.md`부터 고치고 sync 후 claude.ai 디자인 시스템도 맞춘다
 - **위반 0 → `migrate.css`를 `index.css`로 바꿔 Tailwind 기본값 차단** + 아래 옛 `--jsm-*` 변수·`@theme inline` 제거 → 래칫 대신 `check.mjs` 직접 실행
@@ -154,7 +154,6 @@ lib/
   request-emails.ts           — 의뢰 관련 Resend 메일
   supabase/
     product-files.ts          — 제품·파일 조회
-    pack-files.ts             — 레거시 팩 파일
   saju-calculator.ts          — 사주팔자 계산 (검증 완료)
   solar-terms.ts              — 절기 계산
   ai-interpretation.ts        — 사주 AI 해석·용신 추정

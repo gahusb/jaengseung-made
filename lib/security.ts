@@ -18,11 +18,6 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/.test(email);
 }
 
-export function isValidPhone(phone: string): boolean {
-  const digits = phone.replace(/[\s\-]/g, '');
-  return /^0\d{9,10}$/.test(digits);
-}
-
 /** 문자열을 maxLen으로 자르고 트림 */
 export function sanitizeStr(str: unknown, maxLen: number): string {
   if (typeof str !== 'string') return '';

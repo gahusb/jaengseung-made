@@ -1,5 +1,5 @@
 /** 내집노트 화면 → /api/naejip 호출. 실패하면 서버가 준 안내 문구를 그대로 돌려준다 */
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
+type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export async function api<T = Record<string, unknown>>(method: string, url: string, body?: unknown): Promise<ApiResult<T>> {
   try {

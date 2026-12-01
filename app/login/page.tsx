@@ -4,15 +4,9 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { resolveAuthBase, sanitizeAuthReason } from '@/lib/auth-hosts';
+import { authFailureMessage, resolveAuthBase, safeNextPath } from '@/lib/auth-hosts';
+import { defaultNextPath } from '@/lib/naejip/host';
 import { Suspense } from 'react';
-
-// next 파라미터가 안전한 내부 경로(`/`로 시작, `//`·`/\` 프로토콜-상대 아님)일 때만 허용.
-function safeNext(raw: string | null): string {
-  if (!raw) return '/mypage';
-  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/mypage';
-  return raw;
-}
 
 function LoginForm() {
   const [email, setEmail] = useState('');
@@ -23,18 +17,20 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
-  const next = safeNext(searchParams.get('next'));
-  const isNaejip = next === '/naejip' || next.startsWith('/naejip/');
+  const rawNext = searchParams.get('next');
+  // next 는 안전한 내부 경로만(lib/auth-hosts.ts). 없으면 호스트별 기본값 — 내집노트(home.)는 /naejip, 그 밖은 /mypage
+  const resolveNext = () => safeNextPath(rawNext, defaultNextPath(window.location.host));
+  const isNaejip = !!rawNext && (rawNext === '/naejip' || rawNext.startsWith('/naejip/'));
 
   useEffect(() => {
     if (searchParams.get('error')) {
-      // 콜백이 넘긴 실패 이유(원인 파악용, lib/auth-hosts.ts sanitizeAuthReason)
-      const reason = sanitizeAuthReason(searchParams.get('reason'));
-      setMessage(`인증 중 오류가 발생했습니다. 다시 시도해주세요.${reason ? ` (사유: ${reason})` : ''}`);
+      // 콜백이 넘긴 실패 종류(정해 둔 코드만 — lib/auth-hosts.ts AUTH_FAILURE_MESSAGE)
+      const reason = authFailureMessage(searchParams.get('reason'));
+      setMessage(`인증 중 오류가 발생했습니다. 다시 시도해주세요.${reason ? ` (${reason})` : ''}`);
     }
     // 이미 로그인된 경우 리다이렉트
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) router.push(next);
+      if (data.user) router.push(resolveNext());
     });
   }, []);
 
@@ -48,7 +44,8 @@ function LoginForm() {
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          // 이메일 확인 뒤에도 원래 가려던 곳으로 (home. 에서 가입하면 /naejip)
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(resolveNext())}`,
         },
       });
       if (error) {
@@ -64,7 +61,7 @@ function LoginForm() {
       if (error) {
         setMessage('로그인 실패: 이메일 또는 비밀번호를 확인해주세요.');
       } else {
-        router.push(next);
+        router.push(resolveNext());
         router.refresh();
       }
     }
@@ -81,7 +78,7 @@ function LoginForm() {
       isDev: process.env.NODE_ENV === 'development',
     });
     // next는 /auth/callback에서 read해 로그인 후 목적지로 리다이렉트 (기본 /mypage)
-    const callbackUrl = `${base}/auth/callback?next=${encodeURIComponent(next)}`;
+    const callbackUrl = `${base}/auth/callback?next=${encodeURIComponent(resolveNext())}`;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl },

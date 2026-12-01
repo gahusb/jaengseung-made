@@ -65,8 +65,9 @@ export async function insertForHome(opts: {
   const homeId = (body as Record<string, unknown>).homeId;
   if (!isUuid(homeId)) return jsonError(400, '집을 먼저 만들어 주세요.');
 
-  const { data: home } = await ctx.db
+  const { data: home, error: homeError } = await ctx.db
     .from('naejip_homes').select('id').eq('id', homeId).eq('user_id', ctx.user.id).maybeSingle();
+  if (homeError) return jsonError(500, '집 정보를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
   if (!home) return jsonError(404, '집을 찾을 수 없습니다.');
 
   const built = opts.build(body as Record<string, unknown>);

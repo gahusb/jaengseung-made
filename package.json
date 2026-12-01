@@ -13,7 +13,7 @@
     "verify": "npm run design:check && npm run typecheck && npm test",
     "design:check": "node scripts/design-check.mjs",
     "design:baseline": "node scripts/design-check.mjs --update",
-    "design:report": "node design-system/check.mjs app components --ignore app/demo --ignore app/api --report",
+    "design:report": "node design-system/check.mjs app --ignore app/demo --ignore app/api --report",
     "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "dependencies": {

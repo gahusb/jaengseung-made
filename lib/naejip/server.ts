@@ -50,12 +50,24 @@ export async function requireMember(): Promise<MemberCtx | NextResponse> {
   return { user: v.user, db: v.db };
 }
 
-/** naejip_members 행이 없으면 만든다 (첫 방문). 알림 cron 은 이 행의 이메일로 보낸다 */
+/**
+ * naejip_members 행이 없으면 만든다 (첫 방문). 계정 이메일이 바뀌었으면 맞춰 둔다
+ * (알림 cron 도 발송 직전에 계정의 현재 이메일을 다시 확인한다).
+ */
 export async function ensureMember(user: NaejipUser): Promise<NaejipMember> {
   const admin = createAdminClient();
-  const { data: existing } = await admin
+  const { data: existing, error: readError } = await admin
     .from('naejip_members').select(MEMBER_COLUMNS).eq('user_id', user.id).maybeSingle();
-  if (existing) return existing as NaejipMember;
+  if (readError) throw new Error(`naejip_members 조회 실패: ${readError.message}`);
+  if (existing) {
+    const member = existing as NaejipMember;
+    if (member.email !== user.email) {
+      await admin.from('naejip_members')
+        .update({ email: user.email, updated_at: new Date().toISOString() }).eq('user_id', user.id);
+      return { ...member, email: user.email };
+    }
+    return member;
+  }
 
   const { data, error } = await admin
     .from('naejip_members').insert({ user_id: user.id, email: user.email }).select(MEMBER_COLUMNS).single();
@@ -69,19 +81,13 @@ export async function ensureMember(user: NaejipUser): Promise<NaejipMember> {
   return data as NaejipMember;
 }
 
-/** v1 은 첫 집 하나만 쓴다 */
+/** v1 은 첫 집 하나만 쓴다. 조회 실패는 「집 없음」과 구분해 던진다(집을 새로 만들라는 안내가 잘못 뜨지 않게) */
 export async function getFirstHome(ctx: MemberCtx): Promise<NaejipHome | null> {
-  const { data } = await ctx.db
+  const { data, error } = await ctx.db
     .from('naejip_homes').select(HOME_COLUMNS).eq('user_id', ctx.user.id)
     .order('created_at', { ascending: true }).limit(1);
+  if (error) throw new Error(`naejip_homes 조회 실패: ${error.message}`);
   return ((data as NaejipHome[] | null) ?? [])[0] ?? null;
-}
-
-/** 본인 집인지 확인 */
-export async function getOwnHome(ctx: MemberCtx, homeId: string): Promise<NaejipHome | null> {
-  const { data } = await ctx.db
-    .from('naejip_homes').select(HOME_COLUMNS).eq('id', homeId).eq('user_id', ctx.user.id).maybeSingle();
-  return (data as NaejipHome | null) ?? null;
 }
 
 export async function readJson(req: Request): Promise<unknown> {

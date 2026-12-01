@@ -308,4 +308,94 @@ describe('Stage 5 · 내집노트', () => {
     delete process.env.NAEJIP_TELEGRAM_BOT_USERNAME;
     expect((await call(tgConnect.POST as AnyHandler, 'POST', '/api/naejip/telegram/connect')).status).toBe(503);
   });
+
+  // ── 2026-12-02 Codex 리뷰 반영 ────────────────────────────────
+  it('[S5-02] 「집 만들기」를 동시에 두 번 → 한 채만 생기고 하나는 409', async () => {
+    const owner = h.newUser(OWNER);
+    h.loginAs(owner);
+    const [a, b] = await Promise.all([
+      call(home.POST as AnyHandler, 'POST', '/api/naejip/home', { name: '첫 번째' }),
+      call(home.POST as AnyHandler, 'POST', '/api/naejip/home', { name: '두 번째' }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect(h.db.rows('naejip_homes')).toHaveLength(1);
+    expect(h.db.rows('naejip_checklist_items')).toHaveLength(templateRows().length);
+  });
+
+  it('[S5-07] 끊긴 발송 예약은 다음 실행에서 다시 보내고, 진행 중인 예약은 건드리지 않는다', async () => {
+    const owner = h.newUser(OWNER);
+    const hm = await createHome(owner);
+    at('2029-12-31T23:30:00Z'); // KST 2030-01-01
+    const { body } = await addLedger(owner, hm.id, { stage: 'contract_to_balance', direction: 'out', label: '끊긴 알림', due_date: '2030-01-08' });
+    const itemId = body.items[0].id;
+    const log = { user_id: owner.id, source: 'ledger', source_id: itemId, due_date: '2030-01-08', kind: 'd7', channel: 'email' };
+
+    // 11분 전에 예약만 되고 sent_at 이 비어 있음 = 지난 실행이 중간에 끊김 → 지우고 다시 보낸다
+    h.db.seed('naejip_reminder_log', { ...log, claimed_at: new Date(Date.now() - 11 * 60 * 1000).toISOString(), sent_at: null });
+    let r = await runCron();
+    expect(r.body.sent.email).toBe(1);
+    expect(h.emails).toHaveLength(1);
+    const rows = h.db.rows('naejip_reminder_log');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sent_at).toBeTruthy();
+
+    // 방금(2분 전) 잡힌 예약은 다른 실행이 보내는 중일 수 있다 → 건드리지 않는다
+    h.db.rows('naejip_reminder_log').length = 0;
+    h.db.seed('naejip_reminder_log', { ...log, claimed_at: new Date(Date.now() - 2 * 60 * 1000).toISOString(), sent_at: null });
+    r = await runCron();
+    expect(r.body).toMatchObject({ sent: { email: 0 }, alreadySent: 1 });
+    expect(h.emails).toHaveLength(1);
+  });
+
+  it('[S5-07] 알림은 계정의 「지금」 이메일로 — 바뀌면 동기화, 예전 주소로는 보내지 않는다', async () => {
+    const owner = h.newUser(OWNER);
+    const hm = await createHome(owner);
+    at('2029-12-31T23:30:00Z');
+    await addLedger(owner, hm.id, { stage: 'contract_to_balance', direction: 'out', label: '이메일 변경 확인', due_date: '2030-01-08' });
+
+    // 계정 이메일을 바꿈(새 주소도 초대 목록에 있음) → 새 주소로 보내고 members 도 맞춘다
+    const NEW = 'owner-new@naejip.test';
+    process.env.NAEJIP_ALLOWED_EMAILS = `${OWNER}, ${NEW}`;
+    h.db.rows('profiles').find((p) => p.id === owner.id)!.email = NEW;
+    let r = await runCron();
+    expect(r.body.sent.email).toBe(1);
+    expect(h.emails.at(-1)!.to).toEqual([NEW]);
+    expect(h.db.rows('naejip_members')[0].email).toBe(NEW);
+
+    // 새 주소가 초대 목록에 없으면(예전 주소만 남아 있어도) 보내지 않는다
+    process.env.NAEJIP_ALLOWED_EMAILS = OWNER;
+    h.db.seed('naejip_events', { user_id: owner.id, home_id: hm.id, title: '예전 주소 확인', event_date: '2030-01-08' });
+    const before = h.emails.length;
+    r = await runCron();
+    expect(r.body).toMatchObject({ sent: { email: 0 }, skippedMembers: 1 });
+    expect(h.emails).toHaveLength(before);
+  });
+
+  it('[S5-07] 일정이 몰려도 텔레그램은 4,096자 안으로 나눠 모두 보낸다', async () => {
+    const owner = h.newUser(OWNER);
+    const hm = await createHome(owner);
+    await call(settings.PATCH as AnyHandler, 'PATCH', '/api/naejip/settings', { notify_email: false });
+    h.db.rows('naejip_members')[0].telegram_chat_id = '777';
+    at('2029-12-31T23:30:00Z');
+    for (let i = 0; i < 40; i++) {
+      h.db.seed('naejip_events', { user_id: owner.id, home_id: hm.id, title: `${'아주 긴 일정 이름 '.repeat(7)}${i}`, event_date: '2030-01-05' });
+    }
+    const r = await runCron();
+    expect(r.body).toMatchObject({ due: 40, sent: { telegram: 40 }, failed: 0 });
+    expect(h.telegram.length).toBeGreaterThan(1);
+    for (const m of h.telegram) expect(m.text.length).toBeLessThanOrEqual(4096);
+    expect(h.db.rows('naejip_reminder_log').every((l) => l.sent_at)).toBe(true);
+  });
+
+  it('[S5-08] 같은 연결 코드가 동시에 두 번 와도 한 번만 연결된다', async () => {
+    const owner = h.newUser(OWNER);
+    h.loginAs(owner);
+    const r = await call(tgConnect.POST as AnyHandler, 'POST', '/api/naejip/telegram/connect');
+    const token = r.body.deepLink.split('start=')[1];
+    await Promise.all([webhook(`/start ${token}`, 111), webhook(`/start ${token}`, 222)]);
+    const ok = h.telegram.filter((m) => m.text.includes('연결했습니다'));
+    expect(ok).toHaveLength(1);
+    expect(h.db.rows('naejip_members')[0].telegram_chat_id).toBe(ok[0].chatId);
+    expect(h.telegram.filter((m) => m.text.includes('15분'))).toHaveLength(1);
+  });
 });

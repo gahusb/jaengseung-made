@@ -7,7 +7,7 @@
  *  - 호스트 헤더는 손님이 꾸밀 수 있으므로 반드시 목록과 정확히 일치할 때만 믿는다(오픈 리다이렉트 방지).
  */
 
-export const AUTH_HOSTS = [
+const AUTH_HOSTS = [
   'www.jaengseung-made.com',
   'home.jaengseung-made.com',
   'app.jaengseung-made.com',
@@ -25,13 +25,30 @@ export function resolveAuthBase(opts: {
   return opts.siteUrl ?? opts.origin;
 }
 
+/** 로그인 뒤 돌아갈 내부 경로 — '/' 로 시작하고 '//'·'/\' (프로토콜-상대) 가 아닐 때만. 아니면 기본값 */
+export function safeNextPath(raw: string | null | undefined, fallback: string): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return fallback;
+  return raw;
+}
+
 /**
- * 로그인 실패 이유 — 콜백이 /login?reason= 으로 넘겨 화면에 짧게 보여 준다(원인 파악용).
- * Supabase 가 콜백에 붙여 주는 error_code · error_description, 또는 세션 교환 실패 메시지.
- * 화면·주소에 실리므로 글자·숫자·기본 문장부호만 남기고 160자로 자른다.
+ * 콜백이 /login?reason= 으로 넘기는 실패 종류 — 원문(Supabase 메시지·코드 조각)은 주소·통계·방문 기록에
+ * 퍼지지 않게 싣지 않고, 정해 둔 코드만 싣는다. 화면 문구는 AUTH_FAILURE_MESSAGE.
  */
-export function sanitizeAuthReason(raw: string | null | undefined): string | null {
+export const AUTH_FAILURE_MESSAGE = {
+  provider: '구글 로그인 단계에서 실패했습니다.',
+  exchange: '로그인 확인 단계에서 실패했습니다.',
+  no_code: '로그인 정보를 받지 못했습니다.',
+} as const;
+
+export function authFailureMessage(reason: string | null | undefined): string | null {
+  return reason && Object.prototype.hasOwnProperty.call(AUTH_FAILURE_MESSAGE, reason)
+    ? AUTH_FAILURE_MESSAGE[reason as keyof typeof AUTH_FAILURE_MESSAGE]
+    : null;
+}
+
+/** Supabase error_code 를 로그용으로만 — 영문 소문자·숫자·_ 40자까지, 아니면 'other' */
+export function authErrorCode(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  const s = raw.replace(/[^\p{L}\p{N} _.,:'()/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-  return s || null;
+  return /^[a-z0-9_]{1,40}$/.test(raw) ? raw : 'other';
 }

@@ -2,7 +2,9 @@ import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { addDays, kstToday } from '@/lib/naejip/dates';
-import { formatReminderMessage, sendNaejipEmail, sendNaejipTelegram, telegramConfigured } from '@/lib/naejip/notify';
+import {
+  chunkForTelegram, formatReminderMessage, sendNaejipEmail, sendNaejipTelegram, telegramConfigured,
+} from '@/lib/naejip/notify';
 import {
   dueReminders, REMINDER_WINDOW_DAYS, type DatedItem, type DueReminder, type ReminderChannel,
 } from '@/lib/naejip/reminders';
@@ -12,17 +14,26 @@ import type { NaejipMember } from '@/lib/naejip/constants';
 
 export const maxDuration = 60;
 
+/** 이만큼 지나도 sent_at 이 비어 있는 예약은 「중간에 끊긴 발송」으로 보고 지운 뒤 다시 보낸다 */
+const STALE_CLAIM_MS = 10 * 60 * 1000;
+
 function authorized(req: Request, secret: string) {
   const got = Buffer.from(req.headers.get('authorization') ?? '');
   const want = Buffer.from(`Bearer ${secret}`);
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
+type Admin = ReturnType<typeof createAdminClient>;
+type Claim = DueReminder & { logId: string };
+
 /**
  * POST /api/naejip/cron/reminders — D-7 · D-1 알림 발송.
  * NAS jsm-watch 가 하루 1회(08:00 KST) 공개 주소로 호출한다(DNS 를 따라가므로 컷오버 전후 그대로).
  *   curl -fsS -X POST -H "Authorization: Bearer $NAEJIP_CRON_SECRET" https://home.jaengseung-made.com/api/naejip/cron/reminders
- * 여러 번 불려도 같은 알림은 한 번만 나간다(naejip_reminder_log 유니크). 발송 실패분은 기록을 지워 다음 실행에서 다시 보낸다.
+ *
+ * 한 번만 보내기: naejip_reminder_log 의 유니크 키(일정·날짜·종류·채널)로 「예약」을 먼저 잡고(claimed_at),
+ * 보낸 묶음만 sent_at 으로 확정한다. 보내다 실패하면 예약을 지우고, 중간에 끊겨 남은 오래된 예약은
+ * 다음 실행이 지운다 → 어느 경우에도 다음 실행에서 다시 보낸다.
  */
 export async function POST(req: Request) {
   const secret = process.env.NAEJIP_CRON_SECRET;
@@ -32,6 +43,12 @@ export async function POST(req: Request) {
   const admin = createAdminClient();
   const today = kstToday();
   const until = addDays(today, REMINDER_WINDOW_DAYS);
+
+  // 0) 지난 실행에서 끊긴 예약 정리
+  const { error: staleError } = await admin
+    .from('naejip_reminder_log').delete()
+    .is('sent_at', null).lt('claimed_at', new Date(Date.now() - STALE_CLAIM_MS).toISOString());
+  if (staleError) console.error('[naejip] 끊긴 예약 정리 실패', staleError.message);
 
   const [ledger, checklist, events] = await Promise.all([
     admin.from('naejip_ledger_items').select('id, user_id, label, due_date')
@@ -54,15 +71,25 @@ export async function POST(req: Request) {
     ...((events.data ?? []) as Row[]).map((r) => ({ source: 'event' as const, sourceId: r.id, userId: r.user_id, title: r.title, dueDate: r.event_date })),
   ];
   const due = dueReminders(items, today);
-  const result = { today, due: due.length, sent: { email: 0, telegram: 0 }, alreadySent: 0, failed: 0 };
+  const result = { today, due: due.length, sent: { email: 0, telegram: 0 }, alreadySent: 0, failed: 0, skippedMembers: 0 };
   if (due.length === 0) return NextResponse.json(result);
 
   const userIds = [...new Set(due.map((r) => r.userId))];
-  const { data: memberRows } = await admin.from('naejip_members').select(MEMBER_COLUMNS).in('user_id', userIds);
+  const { data: memberRows, error: memberError } = await admin
+    .from('naejip_members').select(MEMBER_COLUMNS).in('user_id', userIds);
+  if (memberError) {
+    console.error('[naejip] cron 회원 조회 실패', memberError.message);
+    return NextResponse.json({ error: 'QUERY_FAILED' }, { status: 500 });
+  }
   const allowList = process.env.NAEJIP_ALLOWED_EMAILS;
 
   for (const member of (memberRows ?? []) as NaejipMember[]) {
-    if (!isAllowedEmail(member.email, allowList)) continue; // 초대에서 빠진 계정에는 보내지 않는다
+    // 알림은 계정의 「지금」 이메일로 보내고 초대 여부도 그 주소로 본다(예전 주소로 새지 않게)
+    const email = await currentEmail(admin, member);
+    if (!email || !isAllowedEmail(email, allowList)) {
+      result.skippedMembers++;
+      continue;
+    }
     const mine = due.filter((r) => r.userId === member.user_id);
 
     const channels: ReminderChannel[] = [];
@@ -70,8 +97,8 @@ export async function POST(req: Request) {
     if (member.notify_telegram && member.telegram_chat_id && telegramConfigured()) channels.push('telegram');
 
     for (const channel of channels) {
-      // 1) 보낼 몫을 기록으로 먼저 잡는다 — 이미 보낸 것은 유니크 충돌로 빠진다
-      const claimed: { r: DueReminder; logId: string }[] = [];
+      // 1) 예약 — 이미 예약·발송된 것은 유니크 충돌로 빠진다
+      const claimed: Claim[] = [];
       for (const r of mine) {
         const { data, error } = await admin
           .from('naejip_reminder_log')
@@ -80,27 +107,54 @@ export async function POST(req: Request) {
           .single();
         if (error) {
           if (error.code === '23505') result.alreadySent++;
-          else console.error('[naejip] 발송 기록 실패', error.message);
+          else {
+            console.error('[naejip] 발송 예약 실패', error.message);
+            result.failed++;
+          }
           continue;
         }
-        claimed.push({ r, logId: (data as { id: string }).id });
+        claimed.push({ ...r, logId: (data as { id: string }).id });
       }
       if (claimed.length === 0) continue;
 
-      // 2) 회원·채널마다 한 통으로 묶어 보낸다
-      const msg = formatReminderMessage(claimed.map((c) => c.r));
-      try {
-        if (channel === 'email') await sendNaejipEmail(member.email, msg.subject, msg.html);
-        else await sendNaejipTelegram(member.telegram_chat_id!, msg.text);
-        result.sent[channel] += claimed.length;
-      } catch (e) {
-        // 3) 실패하면 기록을 지워 다음 실행에서 다시 보낸다
-        console.error(`[naejip] ${channel} 발송 실패`, e instanceof Error ? e.message : e);
-        result.failed += claimed.length;
-        await admin.from('naejip_reminder_log').delete().in('id', claimed.map((c) => c.logId));
+      // 2) 묶어서 보낸다 — 텔레그램은 한 통 길이 상한 때문에 나눈다
+      const groups = channel === 'telegram' ? chunkForTelegram(claimed) : [claimed];
+      for (const group of groups) {
+        const ids = group.map((c) => c.logId);
+        const msg = formatReminderMessage(group);
+        try {
+          if (channel === 'email') await sendNaejipEmail(email, msg.subject, msg.html);
+          else await sendNaejipTelegram(member.telegram_chat_id!, msg.text);
+        } catch (e) {
+          // 3a) 실패 → 예약을 지워 다음 실행에서 다시 보낸다(지우기마저 실패해도 오래된 예약 정리가 회수)
+          console.error(`[naejip] ${channel} 발송 실패`, e instanceof Error ? e.message : e);
+          result.failed += group.length;
+          await admin.from('naejip_reminder_log').delete().in('id', ids);
+          continue;
+        }
+        // 3b) 성공 → 보낸 것만 확정
+        const { error: doneError } = await admin
+          .from('naejip_reminder_log').update({ sent_at: new Date().toISOString() }).in('id', ids);
+        if (doneError) console.error('[naejip] 발송 완료 기록 실패 — 다음 실행에서 한 번 더 갈 수 있음', doneError.message);
+        result.sent[channel] += group.length;
       }
     }
   }
 
   return NextResponse.json(result);
+}
+
+/** 계정의 현재 이메일. naejip_members.email 과 다르면 맞춰 둔다. 조회 실패면 null(이번 실행은 건너뜀) */
+async function currentEmail(admin: Admin, member: NaejipMember): Promise<string | null> {
+  const { data, error } = await admin.auth.admin.getUserById(member.user_id);
+  const email = data?.user?.email ?? null;
+  if (error || !email) {
+    console.error('[naejip] 계정 이메일 조회 실패', member.user_id, error?.message ?? 'no email');
+    return null;
+  }
+  if (email !== member.email) {
+    await admin.from('naejip_members')
+      .update({ email, updated_at: new Date().toISOString() }).eq('user_id', member.user_id);
+  }
+  return email;
 }

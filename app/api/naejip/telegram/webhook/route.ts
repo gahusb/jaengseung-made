@@ -51,27 +51,31 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    const { data: member } = await admin
-      .from('naejip_members')
-      .select('user_id, telegram_token_expires_at')
-      .eq('telegram_connect_token', token)
-      .maybeSingle();
-    const expires = member?.telegram_token_expires_at ? Date.parse(String(member.telegram_token_expires_at)) : 0;
-    if (!member || !(expires > Date.now())) {
-      await reply(chatId, '연결 코드가 없거나 15분이 지났습니다. 내집노트 설정에서 「텔레그램 연결」을 다시 눌러 주세요.');
-      return NextResponse.json({ ok: true });
-    }
-
-    await admin
+    // 코드 소비는 조건부 UPDATE 한 번 — 같은 코드가 동시에 두 번 와도, 그사이 새 코드 발급·연결 해제가 있어도
+    // 코드가 아직 그 값이고 만료 전인 행만 바뀐다. 실제로 바뀐 행이 있을 때만 「연결했습니다」라고 답한다.
+    const now = new Date().toISOString();
+    const { data: consumed, error } = await admin
       .from('naejip_members')
       .update({
         telegram_chat_id: String(chatId),
-        telegram_connected_at: new Date().toISOString(),
+        telegram_connected_at: now,
         telegram_connect_token: null,
         telegram_token_expires_at: null,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       })
-      .eq('user_id', member.user_id);
+      .eq('telegram_connect_token', token)
+      .gt('telegram_token_expires_at', now)
+      .select('user_id');
+
+    if (error) {
+      console.error('[naejip] 텔레그램 연결 저장 실패', error.message);
+      await reply(chatId, '연결을 저장하지 못했습니다. 잠시 뒤 내집노트 설정에서 다시 시도해 주세요.');
+      return NextResponse.json({ ok: true });
+    }
+    if (!consumed?.length) {
+      await reply(chatId, '연결 코드가 없거나 15분이 지났습니다. 내집노트 설정에서 「텔레그램 연결」을 다시 눌러 주세요.');
+      return NextResponse.json({ ok: true });
+    }
 
     await reply(chatId, '내집노트와 연결했습니다. 일정 7일 전과 전날 이 채팅으로 알려 드립니다.');
     return NextResponse.json({ ok: true });

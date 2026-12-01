@@ -26,13 +26,20 @@ export async function POST(req: Request) {
 
   const { data: home, error } = await ctx.db
     .from('naejip_homes').insert({ ...parsed.value, user_id: ctx.user.id }).select(HOME_COLUMNS).single();
+  // 동시에 두 번 눌러 앞의 확인을 둘 다 통과해도 DB 유니크(naejip_homes_one_per_user)가 막는다
+  if (error?.code === '23505') return jsonError(409, '이미 만든 집이 있습니다.');
   if (error || !home) return jsonError(500, '집을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
 
   const homeId = (home as { id: string }).id;
   const { error: tplError } = await ctx.db
     .from('naejip_checklist_items')
     .insert(templateRows().map((r) => ({ ...r, user_id: ctx.user.id, home_id: homeId })));
-  if (tplError) console.error('[naejip] 체크리스트 템플릿 생성 실패', tplError.message);
+  if (tplError) {
+    // 템플릿 없는 집이 남으면 다시 만들 수도(409) 템플릿을 채울 수도 없다 → 집을 되돌린다
+    console.error('[naejip] 체크리스트 템플릿 생성 실패 — 집 되돌림', tplError.message);
+    await ctx.db.from('naejip_homes').delete().eq('id', homeId).eq('user_id', ctx.user.id);
+    return jsonError(500, '집을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
 
   return NextResponse.json({ home }, { status: 201 });
 }

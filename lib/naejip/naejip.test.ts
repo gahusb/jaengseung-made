@@ -10,8 +10,9 @@ import { parseLedgerItem, parseHome, parseChecklistItem, parseEvent, parseSettin
 import { parseLedgerPaste } from './import';
 import { templateRows, CHECKLIST_TEMPLATE } from './checklist-template';
 import { CHECKLIST_STAGES, sourceText } from './constants';
-import { naejipHostDecision } from './host';
-import { resolveAuthBase, sanitizeAuthReason } from '../auth-hosts';
+import { defaultNextPath, naejipHostDecision } from './host';
+import { chunkForTelegram, formatReminderMessage, TELEGRAM_CHUNK_LIMIT } from './notify';
+import { authErrorCode, authFailureMessage, resolveAuthBase, safeNextPath } from '../auth-hosts';
 
 type T = Parameters<typeof summarizeLedger>[0][number];
 let order = 0;
@@ -126,20 +127,31 @@ describe('[S5-06] D-7 · D-1 알림 판정', () => {
 });
 
 describe('[S5-09] 호스트 연결 · 로그인 돌아갈 주소', () => {
-  it('home 호스트는 /naejip 으로 rewrite', () => {
+  it('home 호스트는 /naejip 주소로 리다이렉트(307) — rewrite 하지 않는다(셸·메뉴가 주소창 기준이라)', () => {
     const h = 'home.jaengseung-made.com';
-    expect(naejipHostDecision(h, '/')).toEqual({ type: 'rewrite', pathname: '/naejip' });
-    expect(naejipHostDecision(h, '/ledger')).toEqual({ type: 'rewrite', pathname: '/naejip/ledger' });
-    expect(naejipHostDecision(`${h}:443`, '/checklist')).toEqual({ type: 'rewrite', pathname: '/naejip/checklist' });
+    expect(naejipHostDecision(h, '/')).toEqual({ status: 307, url: 'https://home.jaengseung-made.com/naejip' });
+    expect(naejipHostDecision(h, '/ledger')).toEqual({ status: 307, url: 'https://home.jaengseung-made.com/naejip/ledger' });
+    expect(naejipHostDecision(`${h}:443`, '/checklist')).toEqual({ status: 307, url: 'https://home.jaengseung-made.com/naejip/checklist' });
     for (const p of ['/naejip', '/naejip/ledger', '/login', '/auth/callback', '/api/naejip/home', '/robots.txt']) {
       expect(naejipHostDecision(h, p)).toBeNull();
     }
-    expect(naejipHostDecision(h, '/naejipx')).toEqual({ type: 'rewrite', pathname: '/naejip/naejipx' });
+    expect(naejipHostDecision(h, '/naejipx')).toEqual({ status: 307, url: 'https://home.jaengseung-made.com/naejip/naejipx' });
+  });
+
+  it('로그인 뒤 기본 목적지 — home 은 /naejip, 그 밖은 /mypage', () => {
+    expect(defaultNextPath('home.jaengseung-made.com')).toBe('/naejip');
+    expect(defaultNextPath('HOME.jaengseung-made.com:443')).toBe('/naejip');
+    expect(defaultNextPath('www.jaengseung-made.com')).toBe('/mypage');
+    expect(defaultNextPath(null)).toBe('/mypage');
+    expect(safeNextPath('/naejip/ledger', '/mypage')).toBe('/naejip/ledger');
+    for (const bad of ['//evil.com', '/\\evil.com', 'https://evil.com', '', null]) {
+      expect(safeNextPath(bad, '/naejip')).toBe('/naejip');
+    }
   });
 
   it('www 의 /naejip 은 home 으로 보내고, 그 밖은 건드리지 않는다', () => {
     expect(naejipHostDecision('www.jaengseung-made.com', '/naejip/ledger'))
-      .toEqual({ type: 'redirect', url: 'https://home.jaengseung-made.com/naejip/ledger' });
+      .toEqual({ status: 308, url: 'https://home.jaengseung-made.com/naejip/ledger' });
     expect(naejipHostDecision('www.jaengseung-made.com', '/care')).toBeNull();
     expect(naejipHostDecision('localhost:3000', '/naejip')).toBeNull();
     expect(naejipHostDecision('app.jaengseung-made.com', '/naejip')).toBeNull();
@@ -157,12 +169,28 @@ describe('[S5-09] 호스트 연결 · 로그인 돌아갈 주소', () => {
       .toBe('http://localhost:3000');
   });
 
-  it('로그인 실패 이유 — 기호 제거 · 160자 제한', () => {
-    expect(sanitizeAuthReason('server_error: Unable to exchange external code: 4/0Ab')).toBe('server_error: Unable to exchange external code: 4/0Ab');
-    expect(sanitizeAuthReason('<script>alert(1)</script>')).toBe('script alert(1) /script');
-    expect(sanitizeAuthReason('a'.repeat(300))).toHaveLength(160);
-    expect(sanitizeAuthReason('  ')).toBeNull();
-    expect(sanitizeAuthReason(null)).toBeNull();
+  it('로그인 실패 사유 — 정해 둔 코드만 화면에, 원문은 싣지 않는다', () => {
+    expect(authFailureMessage('provider')).toBe('구글 로그인 단계에서 실패했습니다.');
+    expect(authFailureMessage('exchange')).toBe('로그인 확인 단계에서 실패했습니다.');
+    expect(authFailureMessage('no_code')).toBe('로그인 정보를 받지 못했습니다.');
+    expect(authFailureMessage('unexpected_failure: Unable to exchange external code: 4/0Ab')).toBeNull();
+    expect(authFailureMessage('toString')).toBeNull(); // 프로토타입 속성 아님
+    expect(authFailureMessage(null)).toBeNull();
+    expect(authErrorCode('unexpected_failure')).toBe('unexpected_failure');
+    expect(authErrorCode('Unable to exchange <x>')).toBe('other');
+    expect(authErrorCode(null)).toBeNull();
+  });
+
+  it('텔레그램 알림은 한 통 길이(4,096자) 안으로 나눈다 · 순서 유지', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      source: 'checklist' as const, sourceId: `id${i}`, userId: 'u', title: `${'긴 할 일 이름 '.repeat(10)}${i}`,
+      dueDate: '2030-03-10', kind: 'd7' as const, daysLeft: 3,
+    }));
+    const groups = chunkForTelegram(many);
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups.flat().map((r) => r.sourceId)).toEqual(many.map((r) => r.sourceId));
+    for (const g of groups) expect(formatReminderMessage(g).text.length).toBeLessThanOrEqual(TELEGRAM_CHUNK_LIMIT);
+    expect(chunkForTelegram(many.slice(0, 2))).toHaveLength(1);
   });
 });
 

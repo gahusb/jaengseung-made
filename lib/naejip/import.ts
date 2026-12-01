@@ -23,7 +23,7 @@ const STATUS_WORDS: Record<string, LedgerStatus> = Object.fromEntries(
   Object.entries(LEDGER_STATUS_LABEL).map(([k, v]) => [v, k as LedgerStatus]),
 );
 
-export interface ImportResult {
+interface ImportResult {
   items: LedgerFields[];
   errors: { line: number; message: string }[];
 }

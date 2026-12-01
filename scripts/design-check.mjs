@@ -27,7 +27,8 @@ function* walk(dir) {
 
 const counts = {};
 let total = 0;
-for (const root of ROOTS) {
+// 없는 폴더는 건너뛴다 — 루트 components/ 는 2026-12-02 마지막 미사용 파일을 지우며 비었다(git 은 빈 폴더를 남기지 않는다)
+for (const root of ROOTS.filter((r) => existsSync(r))) {
   for (const file of walk(root)) {
     const n = scanText(readFileSync(file, 'utf8'), path.extname(file)).findings.length;
     if (n) counts[file] = n;

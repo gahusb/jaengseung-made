@@ -63,6 +63,29 @@ export function formatReminderMessage(reminders: DueReminder[]) {
   return { subject, text, html };
 }
 
+/** 텔레그램 sendMessage 본문 상한은 4,096자 — 여유를 두고 이 길이 안으로 나눈다 */
+export const TELEGRAM_CHUNK_LIMIT = 3_800;
+
+/**
+ * 알림 묶음을 텔레그램 한 통 길이 안으로 나눈다. 순서는 유지(가까운 일정 먼저).
+ * 한 줄이 상한을 넘는 일은 없다(항목 이름 최대 200자).
+ */
+export function chunkForTelegram<T extends DueReminder>(reminders: T[], limit = TELEGRAM_CHUNK_LIMIT): T[][] {
+  const groups: T[][] = [];
+  let cur: T[] = [];
+  for (const r of reminders) {
+    const next = [...cur, r];
+    if (cur.length > 0 && formatReminderMessage(next).text.length > limit) {
+      groups.push(cur);
+      cur = [r];
+    } else {
+      cur = next;
+    }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
 export function formatTestMessage() {
   const link = naejipUrl('/naejip/settings');
   return {
