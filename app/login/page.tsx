@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { resolveAuthBase } from '@/lib/auth-hosts';
+import { resolveAuthBase, sanitizeAuthReason } from '@/lib/auth-hosts';
 import { Suspense } from 'react';
 
 // next 파라미터가 안전한 내부 경로(`/`로 시작, `//`·`/\` 프로토콜-상대 아님)일 때만 허용.
@@ -28,7 +28,9 @@ function LoginForm() {
 
   useEffect(() => {
     if (searchParams.get('error')) {
-      setMessage('인증 중 오류가 발생했습니다. 다시 시도해주세요.');
+      // 콜백이 넘긴 실패 이유(원인 파악용, lib/auth-hosts.ts sanitizeAuthReason)
+      const reason = sanitizeAuthReason(searchParams.get('reason'));
+      setMessage(`인증 중 오류가 발생했습니다. 다시 시도해주세요.${reason ? ` (사유: ${reason})` : ''}`);
     }
     // 이미 로그인된 경우 리다이렉트
     supabase.auth.getUser().then(({ data }) => {

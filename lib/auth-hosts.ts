@@ -24,3 +24,14 @@ export function resolveAuthBase(opts: {
   if ((AUTH_HOSTS as readonly string[]).includes(host)) return `https://${host}`;
   return opts.siteUrl ?? opts.origin;
 }
+
+/**
+ * 로그인 실패 이유 — 콜백이 /login?reason= 으로 넘겨 화면에 짧게 보여 준다(원인 파악용).
+ * Supabase 가 콜백에 붙여 주는 error_code · error_description, 또는 세션 교환 실패 메시지.
+ * 화면·주소에 실리므로 글자·숫자·기본 문장부호만 남기고 160자로 자른다.
+ */
+export function sanitizeAuthReason(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const s = raw.replace(/[^\p{L}\p{N} _.,:'()/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  return s || null;
+}

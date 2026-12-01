@@ -11,7 +11,7 @@ import { parseLedgerPaste } from './import';
 import { templateRows, CHECKLIST_TEMPLATE } from './checklist-template';
 import { CHECKLIST_STAGES, sourceText } from './constants';
 import { naejipHostDecision } from './host';
-import { resolveAuthBase } from '../auth-hosts';
+import { resolveAuthBase, sanitizeAuthReason } from '../auth-hosts';
 
 type T = Parameters<typeof summarizeLedger>[0][number];
 let order = 0;
@@ -155,6 +155,14 @@ describe('[S5-09] 호스트 연결 · 로그인 돌아갈 주소', () => {
     expect(resolveAuthBase({ ...base, host: null, siteUrl: undefined })).toBe('https://x.vercel.app');
     expect(resolveAuthBase({ ...base, host: 'home.jaengseung-made.com', isDev: true, origin: 'http://localhost:3000' }))
       .toBe('http://localhost:3000');
+  });
+
+  it('로그인 실패 이유 — 기호 제거 · 160자 제한', () => {
+    expect(sanitizeAuthReason('server_error: Unable to exchange external code: 4/0Ab')).toBe('server_error: Unable to exchange external code: 4/0Ab');
+    expect(sanitizeAuthReason('<script>alert(1)</script>')).toBe('script alert(1) /script');
+    expect(sanitizeAuthReason('a'.repeat(300))).toHaveLength(160);
+    expect(sanitizeAuthReason('  ')).toBeNull();
+    expect(sanitizeAuthReason(null)).toBeNull();
   });
 });
 
