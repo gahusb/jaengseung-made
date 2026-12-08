@@ -269,6 +269,8 @@ scripts/
 - 가격 표기: 일반과세자 · **표시가 = VAT 포함 최종 금액** (`PRICE_TAX_NOTE`, 2026-09-28). 가격 노출 시 "VAT 포함" 병기
 - 자체 통계: 페이지뷰는 `SiteTracker`(PublicShell·demo 레이아웃) → `/api/t`, 전환(다운로드·주문·문의·게시글)은 각 API가 `after(() => recordEvent(...))`로 응답 뒤 기록. 통계 실패가 본 기능을 깨면 안 된다
 - 문의 게시판 권한 판정은 서버(`lib/support/core.ts`)에서만. `support_posts`는 RLS on + 정책 없음 → service role 전용
+- 사업장 주소·전화번호는 화면·구조화 데이터·다운로드 파일·레포 문서에 적지 않는다 (`docs/pdr/0001-hide-business-contact.md`, 2026-12-08 CEO)
+- 결정 기록: 기술 결정은 `docs/adr/`, 제품·정책 결정은 `docs/pdr/` (`NNNN-슬러그.md` — 상태·날짜·결정한 사람 / 맥락·결정·결과)
 - 가드레일 준수: gradient·blur·보라·이모지 금지, 디자인 시스템(`design-system/DESIGN.md`) 토큰·컴포넌트만 사용 — 래칫이 새 위반을 막는다
 - 숨김 서비스 접근: `lib/service-visibility.ts` 가드 → admin_token 세션 없으면 404 반환
 - 새 라우트 추가 시 공개/숨김 여부를 `service_settings`에 명시
