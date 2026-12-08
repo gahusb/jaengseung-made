@@ -1094,8 +1094,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 ```
 <span>대표자: 박재오</span>
 <span>사업자등록번호: 267-53-00822</span>
-<span>서울시 동작구 여의대방로22아길 22, 1동 109호</span>
-<span>010-3907-1392</span>
 <span>bgg8988@gmail.com</span>
 ```
 

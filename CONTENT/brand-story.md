@@ -41,7 +41,7 @@
 
 **박재오** · 쟁승메이드 운영자
 현직 대기업 백엔드 개발자
-bgg8988@gmail.com · 010-3907-1392
+bgg8988@gmail.com
 https://jaengseung-made.com
 
 ---

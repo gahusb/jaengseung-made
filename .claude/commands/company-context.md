@@ -14,7 +14,6 @@
 | 경력 | 7년차 대기업 백엔드 개발자 |
 | 사업 형태 | 개인사업자 (부업 → 점진적 확장) |
 | 이메일 | bgg8988@gmail.com |
-| 연락처 | 010-3907-1392 |
 | 사이트 | jaengseung-made.com |
 | 스택 | Next.js 16 / Tailwind / Supabase / Vercel |
 

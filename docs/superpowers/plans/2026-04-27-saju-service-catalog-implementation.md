@@ -362,7 +362,7 @@ export default function SajuBusinessPage() {
       {/* print 전용 푸터 */}
       <footer className="hidden print:block px-6 py-8 max-w-5xl mx-auto text-slate-700 text-sm border-t border-slate-300">
         <p>쟁승메이드 (JaengseungMade) — 박재오</p>
-        <p>이메일: bgg8988@gmail.com · 전화: 010-3907-1392</p>
+        <p>이메일: bgg8988@gmail.com</p>
         <p>문서 발행일: 2026-04-27</p>
       </footer>
     </div>
@@ -749,7 +749,7 @@ export default function PaymentInfoPage() {
 
         <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-4">2. 카카오페이 송금</h2>
-          <p className="text-slate-300">카카오톡 채팅에서 박재오(010-3907-1392) 검색 후 송금</p>
+          <p className="text-slate-300">카카오톡 채팅에서 박재오 검색 후 송금</p>
         </div>
 
         <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6">
