@@ -97,8 +97,6 @@ export default function PublicShell({ children }: { children: React.ReactNode })
             <div className="mt-12 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-on-navy pt-6 text-caption text-on-navy-2">
               <span>대표자: 박재오</span>
               <span>사업자등록번호: 267-53-00822</span>
-              <span>서울시 동작구 여의대방로22아길 22, 1동 109호</span>
-              <span>010-3907-1392</span>
               <span>bgg8988@gmail.com</span>
             </div>
             <p className="mt-3 text-caption text-on-navy-2">© 2026 쟁승메이드. All rights reserved.</p>
