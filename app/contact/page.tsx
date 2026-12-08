@@ -131,7 +131,7 @@ export default async function ContactPage({ searchParams }: Props) {
               </a>
             ))}
             <p className="px-1 text-xs break-keep" style={{ color: 'var(--jsm-ink-faint)', ...KOR_BODY }}>
-              전화 010-3907-1392 · 가격이 궁금하면{' '}
+              가격이 궁금하면{' '}
               <Link href="/websites#compare" className="underline" style={{ color: 'var(--jsm-ink-soft)' }}>
                 패키지 비교표
               </Link>

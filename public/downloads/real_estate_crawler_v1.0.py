@@ -4,7 +4,7 @@
 ===========================================================
   부동산 매물 크롤링 프로그램 v1.0
   쟁승메이드 | jaengseung-made.vercel.app
-  문의: bgg8988@gmail.com | 010-3907-1392
+  문의: bgg8988@gmail.com
 ===========================================================
   지원 플랫폼:
     - 직방 (Zigbang)
@@ -744,7 +744,7 @@ def main() -> None:
 
     print(f"\n{'═'*50}")
     print("  프로그램 완료!")
-    print(f"  문의: bgg8988@gmail.com  |  010-3907-1392")
+    print(f"  문의: bgg8988@gmail.com")
     print(f"  쟁승메이드: jaengseung-made.vercel.app")
     print(f"{'═'*50}\n")
 

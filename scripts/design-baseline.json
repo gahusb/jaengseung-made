@@ -1,5 +1,5 @@
 {
-  "total": 4408,
+  "total": 4403,
   "files": {
     "app/admin/analytics/page.tsx": 72,
     "app/admin/components/AdminShell.tsx": 13,
@@ -32,7 +32,7 @@
     "app/components/TelegramGuideModal.tsx": 125,
     "app/components/ui-kit/index.tsx": 37,
     "app/contact/page.tsx": 20,
-    "app/custom/page.tsx": 99,
+    "app/custom/page.tsx": 94,
     "app/globals.css": 118,
     "app/gyeol/components/IntroStep.tsx": 9,
     "app/gyeol/components/ProgressBar.tsx": 6,

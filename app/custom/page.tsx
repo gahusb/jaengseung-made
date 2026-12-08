@@ -300,10 +300,6 @@ export default function OutsourcingPage() {
                     <span className="w-12 font-mono text-xs uppercase tracking-wider" style={{ color: 'var(--jsm-accent)' }}>Mail</span>
                     bgg8988@gmail.com
                   </a>
-                  <a href="tel:010-3907-1392" className="flex items-center gap-3 text-sm transition-colors hover:text-[var(--jsm-ink)]" style={{ color: 'var(--jsm-ink-soft)', ...KOR_BODY }}>
-                    <span className="w-12 font-mono text-xs uppercase tracking-wider" style={{ color: 'var(--jsm-accent)' }}>Tel</span>
-                    010-3907-1392
-                  </a>
                 </div>
               </ScrollReveal>
             </div>

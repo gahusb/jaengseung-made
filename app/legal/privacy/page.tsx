@@ -156,7 +156,6 @@ export default function PrivacyPage() {
             <li>성명: 박재오</li>
             <li>직위: 대표</li>
             <li>이메일: bgg8988@gmail.com</li>
-            <li>전화: 010-3907-1392</li>
           </ul>
         </section>
 

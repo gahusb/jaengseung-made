@@ -95,7 +95,7 @@ export default async function PortfolioGateway({ params }: Props) {
           </div>
 
           <div className="mt-10 text-xs font-mono" style={{ color: 'var(--jsm-ink-faint)' }}>
-            © 쟁승메이드 · 010-3907-1392 · bgg8988@gmail.com
+            © 쟁승메이드 · bgg8988@gmail.com
           </div>
         </div>
       </section>

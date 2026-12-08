@@ -143,7 +143,7 @@ export default function RefundPage() {
           <p className="text-slate-400 text-xs">
             시행일자: 2025년 4월 7일<br />
             상호: 쟁승메이드 · 대표: 박재오 · 사업자등록번호: 267-53-00822<br />
-            환불 문의: bgg8988@gmail.com · 010-3907-1392
+            환불 문의: bgg8988@gmail.com
           </p>
         </section>
       </div>

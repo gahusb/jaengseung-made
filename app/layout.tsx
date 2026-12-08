@@ -66,7 +66,6 @@ const jsonLd = {
       url: 'https://jaengseung-made.com',
       jobTitle: '소프트웨어 엔지니어',
       email: 'bgg8988@gmail.com',
-      telephone: '010-3907-1392',
       knowsAbout: ['Python', 'Java', 'Spring Boot', 'Next.js', '외주 개발', '웹사이트 제작', '업무 자동화', 'API 설계'],
       description: '24시간 돌아가는 실서비스를 직접 설계·운영합니다. 맞춤 소프트웨어 외주 개발과 검증된 완성 소프트웨어를 제공합니다.',
     },
@@ -77,7 +76,6 @@ const jsonLd = {
       url: 'https://jaengseung-made.com',
       description: '보고 고르는 웹사이트 제작 · 맞춤 개발 · 완성 소프트웨어 스토어.',
       email: 'bgg8988@gmail.com',
-      telephone: '010-3907-1392',
       priceRange: '₩',
       areaServed: '대한민국',
       hasOfferCatalog: {
